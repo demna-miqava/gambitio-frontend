@@ -112,25 +112,37 @@ export const useBasePuzzleSession = (
   const puzzleRef = useRef(puzzle);
   puzzleRef.current = puzzle;
 
+  // The reveal on its way, if any: asking again meanwhile (a second click)
+  // waits for the same answer
+  const revealing = useRef<{ puzzleId: string; answer: Promise<Puzzle | null> } | null>(null);
+
   /**
    * The solution of a hidden puzzle, from the server (a miss if it wasn't
    * over). Null if it failed, or if another puzzle is up by the time it comes.
    */
-  const revealCurrent = useCallback(async (): Promise<Puzzle | null> => {
-    if (!puzzle?.hidden) return puzzle;
-    try {
-      const result = await puzzleService.reveal(puzzle.id);
-      // The server counted it either way
-      applyOutcome(puzzle.id, result, true);
-      if (puzzleRef.current?.id !== puzzle.id) return null;
-      const revealed: Puzzle = { ...puzzle, moves: result.line, hidden: false };
-      setPuzzle(revealed);
-      return revealed;
-    } catch (error) {
-      console.error("Failed to reveal puzzle solution", error);
-      toast.error(PUZZLE_MESSAGES.ATTEMPT_ERROR);
-      return null;
-    }
+  const revealCurrent = useCallback((): Promise<Puzzle | null> => {
+    if (!puzzle?.hidden) return Promise.resolve(puzzle);
+    if (revealing.current?.puzzleId === puzzle.id) return revealing.current.answer;
+    const answer = (async () => {
+      try {
+        const result = await puzzleService.reveal(puzzle.id);
+        // The server counted it either way
+        applyOutcome(puzzle.id, result, true);
+        if (puzzleRef.current?.id !== puzzle.id) return null;
+        const revealed: Puzzle = { ...puzzle, moves: result.line, hidden: false };
+        setPuzzle(revealed);
+        return revealed;
+      } catch (error) {
+        console.error("Failed to reveal puzzle solution", error);
+        toast.error(PUZZLE_MESSAGES.ATTEMPT_ERROR);
+        return null;
+      }
+    })();
+    revealing.current = { puzzleId: puzzle.id, answer };
+    void answer.finally(() => {
+      if (revealing.current?.answer === answer) revealing.current = null;
+    });
+    return answer;
   }, [puzzle, applyOutcome, setPuzzle]);
 
   const onSolve = useCallback(() => {
@@ -163,9 +175,12 @@ export const useBasePuzzleSession = (
   // A new theme is a new feed: drop the current puzzle (and freeze the board)
   // so the first puzzle of the new feed loads once it arrives
   const themeRef = useRef(theme);
+  const { cancelPending } = loader;
   useEffect(() => {
     if (themeRef.current === theme) return;
     themeRef.current = theme;
+    // A reply or solution move still to come would play on the frozen board
+    cancelPending();
     cgRef.current?.set({ movable: { color: undefined }, drawable: { shapes: [] } });
     cgRef.current?.setAutoShapes([]);
     setPuzzle(null);
@@ -173,7 +188,7 @@ export const useBasePuzzleSession = (
     setMoveIndex(0);
     setSessionStats(EMPTY_SESSION_STATS);
     setAttempt(null);
-  }, [theme, cgRef, setPuzzle, setStatus, setMoveIndex, setSessionStats]);
+  }, [theme, cgRef, cancelPending, setPuzzle, setStatus, setMoveIndex, setSessionStats]);
 
   const onHint = useCallback(() => {
     if (puzzle && status === "solving") hintedIds.current.add(puzzle.id);

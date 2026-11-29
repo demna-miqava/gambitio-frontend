@@ -77,8 +77,10 @@ export const useEndgameAnalysis = ({
     const engine = engineRef.current;
     if (!enabled || !ready || !engine) return;
     const request = ++requestRef.current;
+    // Also for a new position: the search for the one left behind ends now,
+    // not when the next one starts after the debounce
+    engine.stop();
     if (paused || over) {
-      engine.stop();
       setAnalyzing(false);
       return;
     }

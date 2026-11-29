@@ -16,10 +16,13 @@ import {
   type GameConnectionStatus,
 } from "@/features/game/hooks/useGameWebSocket";
 import type {
+  InitialGameStateMessage,
   RatingChanges,
   TakebackMessage,
   TimeAddedMessage,
 } from "@/features/game/types/websocket-messages";
+import { useMessageDispatcher } from "@/hooks/useMessageDispatcher";
+import { gameMessages } from "@/services/websocketMessageDispatcher";
 import { useChessSound } from "@/features/game/contexts/ChessSoundContext";
 import { useSettings } from "@/features/settings/SettingsContext";
 import type { Game, GamePlayerInfo } from "@/types";
@@ -47,6 +50,13 @@ interface PendingPromotion {
   to: Square;
 }
 
+/**
+ * How long a connection that just opened waits for the server's position
+ * before the board unlocks anyway. The server sends it on every connect, or
+ * closes the socket if it can't.
+ */
+const STATE_WAIT_MS = 5_000;
+
 /** Sends a message if the socket is open. Returns false (and drops it) otherwise. */
 export type SendGameMessage = (message: string) => boolean;
 
@@ -67,6 +77,8 @@ interface LiveGameContextValue {
   isConnected: boolean;
   whiteTimeLeft: number | undefined;
   blackTimeLeft: number | undefined;
+  /** How many times the server has set each clock (see useClock's serverSync) */
+  clockSync: { white: number; black: number };
   pendingPromotion: PendingPromotion | null;
   handlePromotionSelect: (piece: PieceSymbol) => void;
   cancelPromotion: () => void;
@@ -170,12 +182,30 @@ export const LiveGameProvider = ({
     }
   }, [queryClient, gameEnded, spectating]);
 
-  // The player can only move while connected and the game is on (and
-  // spectators never can). Locking
+  // Whether this connection has had the server's position, which it sends
+  // on every connect (initial_game_state). Until then the board may show an
+  // old one: the opponent can have moved while this device was offline.
+  const [hasState, setHasState] = useState(false);
+  useEffect(() => {
+    if (!isConnected) {
+      setHasState(false);
+      return;
+    }
+    const timer = setTimeout(() => setHasState(true), STATE_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [isConnected]);
+  const handleState = useCallback(() => setHasState(true), []);
+  useMessageDispatcher<InitialGameStateMessage>(
+    gameMessages,
+    GAME_MESSAGE_TYPES.INITIAL_GAME_STATE,
+    handleState
+  );
+
+  // The player can only move while connected, with the server's position,
+  // and the game is on (and spectators never can). Locking
   // drops selections and premoves; unlocking (back online) re-enables the
-  // board from the current position. The server also resends the full state
-  // on reconnect.
-  const locked = spectating || gameEnded || !isConnected;
+  // board from the current position.
+  const locked = spectating || gameEnded || !isConnected || !hasState;
   useEffect(() => {
     setInputLocked(locked);
     const cg = cgRef.current;
@@ -298,6 +328,11 @@ export const LiveGameProvider = ({
     (orig: Key, dest: Key) => {
       const chess = chessRef.current;
       if (!chess) return;
+      // A drop still on its way when the board locked (see completeMove)
+      if (inputLockedRef.current) {
+        resyncBoard();
+        return;
+      }
 
       const fromSquare = orig as Square;
       const toSquare = dest as Square;
@@ -319,7 +354,7 @@ export const LiveGameProvider = ({
         completeMove(fromSquare, toSquare);
       }
     },
-    [chessRef, settings?.autoPromoteToQueenEnabled, completeMove]
+    [chessRef, settings?.autoPromoteToQueenEnabled, completeMove, inputLockedRef, resyncBoard]
   );
 
   // Register move handler with Chessground
@@ -408,7 +443,7 @@ export const LiveGameProvider = ({
     sendMessage(JSON.stringify({ type: GAME_MESSAGE_TYPES.SYNC }));
   }, [sendMessage]);
 
-  const { whiteTimeLeft, blackTimeLeft, clockRunning } = useLiveGameMessages({
+  const { whiteTimeLeft, blackTimeLeft, clockSync, clockRunning } = useLiveGameMessages({
     setGameEnded,
     setRatingChanges,
     onOpponentMove: handleOpponentMove,
@@ -441,6 +476,7 @@ export const LiveGameProvider = ({
       receivedTime,
       whiteTimeLeft,
       blackTimeLeft,
+      clockSync,
     }),
     [
       game,
@@ -463,6 +499,7 @@ export const LiveGameProvider = ({
       receivedTime,
       whiteTimeLeft,
       blackTimeLeft,
+      clockSync,
     ]
   );
 

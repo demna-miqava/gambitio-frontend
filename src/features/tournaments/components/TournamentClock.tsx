@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 import { useNow } from "../hooks/useNow";
 import type { Tournament } from "../types";
-import { formatCountdown, tournamentPhase } from "../utils/tournamentFormat";
+import { countdownEnd, formatCountdown, tournamentPhase } from "../utils/tournamentFormat";
 
 interface TournamentClockProps {
   tournament: Pick<Tournament, "status" | "startsAt" | "endsAt"> & Partial<Pick<Tournament, "winner">>;
@@ -22,7 +22,7 @@ const LABELS = {
 /** Where a tournament is: a countdown to its start or its end, or that it is over. */
 export const TournamentClock = ({ tournament, compact = false, className }: TournamentClockProps) => {
   const open = tournament.status === "scheduled" || tournament.status === "running";
-  const now = useNow(1_000, open);
+  const now = useNow(1_000, open, countdownEnd(tournament));
   const phase = tournamentPhase(tournament, now);
   const label = LABELS[phase.kind];
   const time = "msLeft" in phase ? formatCountdown(phase.msLeft) : null;

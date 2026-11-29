@@ -49,6 +49,8 @@ export const useDrillScan = () => {
           (fen) => engine.evaluate(fen, SCAN_LIMITS),
           controller.signal
         );
+        // Stopped meanwhile (findDrill only notices before a position it evaluates)
+        if (controller.signal.aborted) throw new DOMException("Scan cancelled", "AbortError");
         const saved = await recordDrillScan(game.gameId, drill);
         scanned += 1;
         if (saved) {

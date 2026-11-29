@@ -129,12 +129,21 @@ export const userStore = (
         const store = open();
         if (!store) return;
         const { storage, dataKey, indexKey } = store;
-        const index = readIndex(storage, indexKey).filter((k) => k !== key);
-        index.push(key);
-        const evicted = index.splice(0, Math.max(0, index.length - maxEntries));
+        const listed = readIndex(storage, indexKey);
+        const index = listed.filter((k) => k !== key);
+        const evicted = index.splice(0, Math.max(0, index.length + 1 - maxEntries));
         removeAll(storage, evicted.map(dataKey));
-        storage.setItem(indexKey, JSON.stringify(index));
-        storage.setItem(dataKey(key), value);
+        try {
+          storage.setItem(dataKey(key), value);
+          storage.setItem(indexKey, JSON.stringify([...index, key]));
+        } catch {
+          // Storage full. The index lists only what is stored, and all of
+          // it: an entry outside it would never be dropped again.
+          if (!listed.includes(key)) storage.removeItem(dataKey(key));
+          if (evicted.length > 0) {
+            storage.setItem(indexKey, JSON.stringify(listed.filter((k) => !evicted.includes(k))));
+          }
+        }
       } catch {
         // Storage full or disabled: this entry just isn't kept
       }

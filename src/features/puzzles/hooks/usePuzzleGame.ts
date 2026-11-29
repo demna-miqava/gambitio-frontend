@@ -102,6 +102,12 @@ export const usePuzzleGame = ({
   // a server answer for an earlier attempt at the same puzzle is dropped
   const boardRunRef = useRef(0);
 
+  /** Drops the replies and solution moves still to come, for a puzzle that's taken off the board */
+  const cancelPending = useCallback(() => {
+    clearTimers();
+    boardRunRef.current += 1;
+  }, [clearTimers]);
+
   // The puzzle the board was last turned to the solver's side for
   const orientedPuzzleRef = useRef<Puzzle["id"] | null>(null);
   const resetBoard = useCallback(
@@ -483,5 +489,6 @@ export const usePuzzleGame = ({
     resetBoard,
     onHint,
     showSolution,
+    cancelPending,
   };
 };

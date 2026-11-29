@@ -22,6 +22,8 @@ interface UsePuzzleLoaderReturn {
   resetBoard: (puzzle: Puzzle) => void;
   onHint: (revealed?: Puzzle) => void;
   onShowSolution: (revealed?: Puzzle) => void;
+  /** Drops the board moves still scheduled for the current puzzle */
+  cancelPending: () => void;
   queryResult: ReturnType<typeof usePuzzleQuery>;
 }
 
@@ -45,7 +47,7 @@ export const usePuzzleLoader = ({
   const queryResult = usePuzzleQuery(feed);
   const { data, fetchNextPage, hasNextPage, isFetching } = queryResult;
 
-  const { resetBoard, onHint, showSolution } = usePuzzleGame({
+  const { resetBoard, onHint, showSolution, cancelPending } = usePuzzleGame({
     puzzleState,
     onSolve,
     onFail,
@@ -157,6 +159,7 @@ export const usePuzzleLoader = ({
     resetBoard,
     onHint,
     onShowSolution: showSolution,
+    cancelPending,
     queryResult,
   };
 };

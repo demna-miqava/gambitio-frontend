@@ -98,10 +98,13 @@ function startEncoderWorker(): EncoderPort | null {
 }
 
 /** Encodes in the worker; on the page if it can't start or breaks down. */
-async function encodeFrames(encode: (backend: GifEncoderBackend) => Promise<Blob>): Promise<Blob> {
+async function encodeFrames(
+  encode: (backend: GifEncoderBackend) => Promise<Blob>,
+  signal?: AbortSignal
+): Promise<Blob> {
   const port = startEncoderWorker();
   if (port) {
-    const backend = createWorkerBackend(port);
+    const backend = createWorkerBackend(port, signal);
     try {
       return await encode(backend);
     } catch (error) {
@@ -165,5 +168,5 @@ export async function generateGameGif(
     }
     throwIfAborted(signal);
     return new Blob([await encoder.finish()], { type: "image/gif" });
-  });
+  }, signal);
 }

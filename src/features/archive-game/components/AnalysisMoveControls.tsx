@@ -7,6 +7,7 @@ import {
   ChevronsRight,
   Copy,
   CornerUpLeft,
+  Download,
   FlipVertical2,
   MoreHorizontal,
   RotateCcw,
@@ -39,6 +40,7 @@ export const AnalysisMoveControls = () => {
     deleteVariation,
     resetAnalysis,
     copyPgn,
+    downloadPgn,
     isAtStart,
     isAtEnd,
     isInVariation,
@@ -138,6 +140,9 @@ export const AnalysisMoveControls = () => {
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={copyPgn} disabled={root.children.length === 0}>
           <Copy /> Copy PGN
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={downloadPgn} disabled={root.children.length === 0}>
+          <Download /> Download PGN
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={resetAnalysis} disabled={!hasAnalysis}>
           <RotateCcw /> Clear analysis

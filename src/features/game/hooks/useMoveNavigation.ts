@@ -16,12 +16,14 @@ export const useMoveNavigation = (totalMoves: number) => {
     setViewingIndex(null);
   }, [totalMoves]);
 
+  // Before the first move the start is the current position, not history
   const goToFirstMove = useCallback(() => {
-    setViewingIndex(0);
-  }, []);
+    setViewingIndex(totalMoves === 0 ? null : 0);
+  }, [totalMoves]);
 
   const goToPreviousMove = useCallback(() => {
     setViewingIndex((prev) => {
+      if (totalMoves === 0) return null;
       const current = prev ?? totalMoves;
       return Math.max(0, current - 1);
     });

@@ -24,6 +24,8 @@ const MISSED_PAUSE_MS = 900;
 /** The opponent's reply waits this long, so it reads as a move */
 const REPLY_DELAY_MS = 250;
 const TICK_MS = 250;
+/** How often the server is asked whether the duel has ended, once the clock has run out */
+const ENDED_POLL_MS = 2_500;
 
 export type DuelPhase = "loading" | "countdown" | "playing" | "out" | "waiting" | "over";
 
@@ -109,11 +111,13 @@ export const useDuelGame = (duelId: number) => {
   }, [countdownEnded, over, state, mine?.out, puzzle, refetch]);
 
   // The clock ran out: the server ends the duel; if its message doesn't
-  // come (a dropped socket), ask
+  // come (a dropped socket), ask, and keep asking: one answer can fail, or
+  // come before the server's own clock has run out
   useEffect(() => {
     if (phase !== "waiting") return;
-    const timer = setTimeout(() => void refetch(), 2_500);
-    return () => clearTimeout(timer);
+    // A slow answer is waited for, not asked for again
+    const timer = setInterval(() => void refetch({ cancelRefetch: false }), ENDED_POLL_MS);
+    return () => clearInterval(timer);
   }, [phase, refetch]);
 
   // Live: the other player's progress, and the end
@@ -152,19 +156,20 @@ export const useDuelGame = (duelId: number) => {
     if (loaded) cgRef.current?.state.dom.bounds.clear();
   }, [loaded, cgRef]);
 
-  // The board shows the current puzzle as played so far
+  // The board shows the current puzzle as played so far, its last move marked
   const syncBoard = useCallback(
-    (lastMove?: [Key, Key]) => {
+    () => {
       const cg = cgRef.current;
       if (!cg) return;
       const chess = chessRef.current;
       const movable = canMove && chess.turn() === color[0];
+      const last = chess.history({ verbose: true }).at(-1);
       cg.set({
         fen: chess.fen(),
         orientation: color,
         turnColor: chess.turn() === "w" ? "white" : "black",
         check: chess.inCheck(),
-        lastMove,
+        lastMove: last ? [last.from, last.to] : undefined,
         movable: { color: movable ? color : undefined, dests: movable ? calculateLegalMoves(chess) : new Map() },
         highlight: { custom: new Map() },
       });
@@ -179,8 +184,7 @@ export const useDuelGame = (duelId: number) => {
       return;
     }
     chessRef.current = positionAfter(puzzle.fen, puzzle.played);
-    const last = chessRef.current.history({ verbose: true }).at(-1);
-    syncBoard(last ? [last.from, last.to] : undefined);
+    syncBoard();
     // Only for a new puzzle or new moves in it
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [puzzleKey]);
@@ -198,8 +202,19 @@ export const useDuelGame = (duelId: number) => {
     wasOverRef.current = over;
   }, [over, playGameEndSound]);
 
+  // Set once the page is left: the answer to a move still on its way then
+  // changes nothing (no sound, toast, timer or request)
+  const unmountedRef = useRef(false);
   const pendingTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  useEffect(() => () => pendingTimers.current.forEach(clearTimeout), []);
+  useEffect(() => {
+    unmountedRef.current = false;
+    // The one array for the hook's life: timers are only ever added to it
+    const timers = pendingTimers.current;
+    return () => {
+      unmountedRef.current = true;
+      timers.forEach(clearTimeout);
+    };
+  }, []);
   const later = (fn: () => void, ms: number) => pendingTimers.current.push(setTimeout(fn, ms));
 
   const playMove = useCallback(
@@ -220,11 +235,16 @@ export const useDuelGame = (duelId: number) => {
       cgRef.current?.set({ fen: chess.fen(), lastMove: [from, to], movable: { color: undefined, dests: new Map() } });
       sendDuelMove(duelId, current.index, uci)
         .then((result) => {
+          if (unmountedRef.current) return;
           setMine({ score: result.score, strikes: result.strikes, out: result.out });
           if (result.finishedPuzzle) {
             const done = result.finishedPuzzle;
             setFinished((list) => [...list.filter((p) => p.index !== done.index), done]);
-            setResults((list) => [...list, { index: done.index, solved: result.outcome === "solved" }]);
+            // The server's state may have brought this result already
+            setResults((list) => [
+              ...list.filter((r) => r.index !== done.index),
+              { index: done.index, solved: result.outcome === "solved" },
+            ]);
           }
           if (result.outcome === "continue" && result.reply) {
             const reply = result.reply;
@@ -255,6 +275,7 @@ export const useDuelGame = (duelId: number) => {
           );
         })
         .catch((error) => {
+          if (unmountedRef.current) return;
           // The move may never have reached the server: the board goes back
           // to the puzzle as it stood (the effect on canMove draws it), or
           // it would keep a move that wasn't played, with nothing to move.

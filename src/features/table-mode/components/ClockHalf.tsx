@@ -74,6 +74,7 @@ export const ClockHalf = ({
       <span
         className={cn("font-display-num text-6xl tabular-nums leading-none sm:text-7xl", low && live && "text-loss")}
         role="timer"
+        aria-live="off"
         aria-label={`${sideLabel}'s clock: ${formatTableClock(timeMs, true)}`}
       >
         {formatTableClock(timeMs)}

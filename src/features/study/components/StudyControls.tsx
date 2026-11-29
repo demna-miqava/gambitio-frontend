@@ -18,15 +18,19 @@ import { STUDY_ROOT_ID } from "../types";
 /**
  * Stepping through the room's moves (buttons and arrow keys) and the
  * actions on the variation being shown. Every step moves the whole room.
+ * Not while the room isn't connected: a step then only changes this screen
+ * (until the reconnect shows the room again), and the room can't be edited.
  */
 export const StudyControls = ({
   state,
   onGoTo,
   send,
+  connected,
 }: {
   state: StudyState;
   onGoTo: (nodeId: string) => void;
   send: (message: StudyClientMessage) => void;
+  connected: boolean;
 }) => {
   const current = nodeOf(state, state.cursor);
   const isAtStart = !current?.parentId;
@@ -76,6 +80,7 @@ export const StudyControls = ({
               type="button"
               variant="outline"
               size="sm"
+              disabled={!connected}
               onClick={() => send({ type: "promote", nodeId: state.cursor })}
               title="Make this variation the main continuation"
               className="min-w-0 flex-[1.3]"
@@ -92,7 +97,7 @@ export const StudyControls = ({
           type="button"
           variant="secondary"
           size="icon-lg"
-          disabled={isAtStart || isGameMove}
+          disabled={isAtStart || isGameMove || !connected}
           onClick={() => send({ type: "delete", nodeId: state.cursor })}
           aria-label={isGameMove ? "The game's moves can't be deleted while it is played" : "Delete this move and the moves after it"}
           title={isGameMove ? "The game's moves stay while it is played" : "Delete from here (for everyone)"}

@@ -115,6 +115,13 @@ export const useLiveGameMessages = ({
     undefined
   );
   const [clockRunning, setClockRunning] = useState(false);
+  // How many times the server has set each clock. It can send a time it
+  // sent before (the increment made up for the move, a takeback) after the
+  // clock ran on here: the count is what puts the clock back to it.
+  const [clockSync, setClockSync] = useState({ white: 0, black: 0 });
+  const markClocksSet = useCallback((white: boolean, black: boolean) => {
+    setClockSync((sync) => ({ white: sync.white + Number(white), black: sync.black + Number(black) }));
+  }, []);
   // The position the server last confirmed. A move shown optimistically
   // that the server never played (e.g. it reached the server after a flag)
   // leaves the board off it when the game ends.
@@ -170,6 +177,11 @@ export const useLiveGameMessages = ({
 
       setWhiteTimeLeft(data.whiteTimeLeft);
       setBlackTimeLeft(data.blackTimeLeft);
+      // The clock of the side that moved stopped at its time. The other
+      // side's is running: after this player's own move it has been since
+      // the move was played here, and keeps counting.
+      const whiteMoved = data.fen.split(" ")[1] === "b";
+      markClocksSet(whiteMoved, !whiteMoved);
       setClockRunning(data.clockRunning);
       serverFenRef.current = data.fen;
 
@@ -213,6 +225,7 @@ export const useLiveGameMessages = ({
       onOpponentMove,
       requestSync,
       turnStartedAtRef,
+      markClocksSet,
     ]
   );
 
@@ -231,8 +244,10 @@ export const useLiveGameMessages = ({
   // rate limit has refilled; the error for a sync itself isn't answered.
   const handleError = useCallback(
     (data: GameErrorMessage) => {
-      // A refused chat message is reported in the chat itself (GameChatContext)
-      if (data.data.request?.type === GAME_MESSAGE_TYPES.CHAT) return;
+      // A refused chat message is reported in the chat itself (GameChatContext,
+      // SpectatorChatContext)
+      const refused = data.data.request?.type;
+      if (refused === GAME_MESSAGE_TYPES.CHAT || refused === GAME_MESSAGE_TYPES.SPECTATOR_CHAT) return;
       toast.error(gameErrorText(data.data), { id: "game_error" });
       if (!errorMayHaveDroppedMove(data.data) || errorSyncTimerRef.current) return;
       errorSyncTimerRef.current = setTimeout(() => {
@@ -269,6 +284,7 @@ export const useLiveGameMessages = ({
     (data: TakebackMessage) => {
       setWhiteTimeLeft(data.whiteTimeLeft);
       setBlackTimeLeft(data.blackTimeLeft);
+      markClocksSet(true, true);
       setClockRunning(data.clockRunning);
       serverFenRef.current = data.fen;
       cgRef.current?.cancelMove();
@@ -277,7 +293,7 @@ export const useLiveGameMessages = ({
       onTakeback?.(data);
       if (!synced || chessRef.current.fen() !== data.fen) requestSync();
     },
-    [cgRef, chessRef, syncFromServerState, requestSync, playSound, onTakeback]
+    [cgRef, chessRef, syncFromServerState, requestSync, playSound, onTakeback, markClocksSet]
   );
 
   // Only the clock that got the time changes: the other one keeps counting
@@ -286,9 +302,10 @@ export const useLiveGameMessages = ({
     (data: TimeAddedMessage) => {
       if (data.color === "white") setWhiteTimeLeft(data.whiteTimeLeft);
       else setBlackTimeLeft(data.blackTimeLeft);
+      markClocksSet(data.color === "white", data.color !== "white");
       onTimeAdded?.(data);
     },
-    [onTimeAdded]
+    [onTimeAdded, markClocksSet]
   );
 
   // Sent on connect and on every reconnect
@@ -306,12 +323,13 @@ export const useLiveGameMessages = ({
       setClockRunning(data.clockRunning && !data.isFinished);
       if (data.whiteTimeLeft !== null) setWhiteTimeLeft(data.whiteTimeLeft);
       if (data.blackTimeLeft !== null) setBlackTimeLeft(data.blackTimeLeft);
+      markClocksSet(data.whiteTimeLeft !== null, data.blackTimeLeft !== null);
       if (data.isFinished) {
         setGameEnded(true);
         if (data.ratingChanges) setRatingChanges(data.ratingChanges);
       }
     },
-    [syncFromServerState, setGameEnded, setRatingChanges, setInputLocked, chessRef]
+    [syncFromServerState, setGameEnded, setRatingChanges, setInputLocked, chessRef, markClocksSet]
   );
 
   useMessageDispatcher<MoveMessage>(gameMessages, GAME_MESSAGE_TYPES.MOVE, handleIncomingMove);
@@ -338,5 +356,5 @@ export const useLiveGameMessages = ({
   );
   useMessageDispatcher<TakebackMessage>(gameMessages, GAME_MESSAGE_TYPES.TAKEBACK, handleTakeback);
 
-  return { whiteTimeLeft, blackTimeLeft, clockRunning };
+  return { whiteTimeLeft, blackTimeLeft, clockSync, clockRunning };
 };

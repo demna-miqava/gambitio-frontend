@@ -37,8 +37,6 @@ class StockfishService {
   private searchGeneration = 0;
   /** Rejecters of everything waiting on engine output, for a crash or destroy */
   private failers = new Set<(error: Error) => void>();
-  /** Set once the worker has crashed: it answers nothing any more */
-  private crashed: Error | null = null;
 
   async init(options?: StockfishOptions): Promise<void> {
     if (this.worker && this.isReady) {
@@ -60,8 +58,8 @@ class StockfishService {
       try {
         const workerUrl = DEFAULT_STOCKFISH_URL;
 
-        this.crashed = null;
-        this.worker = new Worker(workerUrl);
+        const worker = new Worker(workerUrl);
+        this.worker = worker;
         this.worker.onmessage = (event: MessageEvent) => {
           const message =
             typeof event.data === "string" ? event.data : String(event.data);
@@ -79,8 +77,14 @@ class StockfishService {
           reject(error);
           // After start-up too: whatever waits on the dead worker fails
           // instead of waiting forever (and holding up every later search)
-          this.crashed = error;
           this.fail(error);
+          // A crashed worker answers nothing any more: without it, the next
+          // search starts a new one
+          worker.terminate();
+          if (this.worker === worker) {
+            this.worker = null;
+            this.isReady = false;
+          }
         };
 
         // destroy() before "uciok" fails the start-up too
@@ -134,10 +138,6 @@ class StockfishService {
 
   private waitForReady(): Promise<void> {
     return new Promise((resolve, reject) => {
-      if (this.crashed) {
-        reject(this.crashed);
-        return;
-      }
       const handler = (message: string) => {
         if (message === "readyok") {
           this.messageHandlers.delete(handler);
@@ -213,7 +213,6 @@ class StockfishService {
     fen: string,
     numLines: number
   ): Promise<MultiPvResult> {
-    if (this.crashed) throw this.crashed;
     if (!this.isReady) await this.init();
     const generation = this.searchGeneration;
     // Set MultiPV option
@@ -286,7 +285,6 @@ class StockfishService {
     this.currentSearch = null;
     // Nothing answers once the worker is gone: settle whoever is waiting
     this.fail(new Error("Stockfish stopped"));
-    this.crashed = null;
     if (this.worker) {
       this.send("quit");
       this.worker.terminate();

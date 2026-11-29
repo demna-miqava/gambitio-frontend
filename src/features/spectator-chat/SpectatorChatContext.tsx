@@ -17,7 +17,9 @@ import type {
 } from "@/features/game/types/websocket-messages";
 import { useBlockedUsers } from "@/features/moderation/hooks/useBlocks";
 import { useMessageDispatcher } from "@/hooks/useMessageDispatcher";
+import { useUser } from "@/hooks/useUser";
 import { gameMessages } from "@/services/websocketMessageDispatcher";
+import { serverNow } from "@/utils/serverClock";
 import { userStore } from "@/utils/userStorage";
 import type { SpectatorChatMessage } from "./types";
 import { OPEN_AFTER_END_MS, addMessage, mergeHistory, refusalText, withoutBlocked } from "./utils/spectatorChat";
@@ -57,6 +59,7 @@ const HIDDEN_KEY = "hidden";
 export const SpectatorChatProvider = ({ children }: { children: ReactNode }) => {
   const { sendMessage, isConnected, gameEnded, announce } = useLiveGame();
   const { data: blockedUsers } = useBlockedUsers();
+  const { id: viewerId } = useUser();
   const [received, setReceived] = useState<SpectatorChatMessage[]>([]);
   const [available, setAvailable] = useState(false);
   const [enabled, setEnabled] = useState(false);
@@ -83,10 +86,14 @@ export const SpectatorChatProvider = ({ children }: { children: ReactNode }) => 
   }, []);
   useMessageDispatcher(gameMessages, GAME_MESSAGE_TYPES.INITIAL_GAME_STATE, handleInitialState);
 
-  const handleMessage = useCallback(({ data }: SpectatorChatEventMessage) => {
-    setReceived((current) => addMessage(current, data));
-    setError(null);
-  }, []);
+  const handleMessage = useCallback(
+    ({ data }: SpectatorChatEventMessage) => {
+      setReceived((current) => addMessage(current, data));
+      // Our message went through
+      if (data.userId === viewerId) setError(null);
+    },
+    [viewerId]
+  );
   useMessageDispatcher(gameMessages, GAME_MESSAGE_TYPES.SPECTATOR_CHAT, handleMessage);
 
   const handleError = useCallback(({ data }: GameErrorMessage) => {
@@ -98,13 +105,14 @@ export const SpectatorChatProvider = ({ children }: { children: ReactNode }) => 
   useMessageDispatcher(gameMessages, GAME_MESSAGE_TYPES.ERROR, handleError);
 
   // Writing closes OPEN_AFTER_END_MS after the game ends (the server checks
-  // too; this only greys the box out on time)
+  // too; this only greys the box out on time). closesAt is the server's
+  // time, which this device's clock may be off from.
   useEffect(() => {
-    if (gameEnded && closesAt === null) setClosesAt(Date.now() + OPEN_AFTER_END_MS);
+    if (gameEnded && closesAt === null) setClosesAt(serverNow() + OPEN_AFTER_END_MS);
   }, [gameEnded, closesAt]);
   useEffect(() => {
     if (closesAt === null || !enabled) return;
-    const timer = setTimeout(() => setEnabled(false), Math.max(0, closesAt - Date.now()));
+    const timer = setTimeout(() => setEnabled(false), Math.max(0, closesAt - serverNow()));
     return () => clearTimeout(timer);
   }, [closesAt, enabled]);
 
@@ -139,8 +147,13 @@ export const SpectatorChatProvider = ({ children }: { children: ReactNode }) => 
   useEffect(() => {
     if (viewers > 0 && latestId !== null && latestId !== seenId) setSeenId(latestId);
   }, [viewers, latestId, seenId]);
-  const seenIndex = seenId === null ? -1 : messages.findIndex((m) => m.id === seenId);
-  const unread = viewers > 0 || hidden ? 0 : messages.length - 1 - seenIndex;
+  // Counted from where the last one seen is among everything received: its
+  // writer may have been blocked since, which takes it out of `messages`
+  const unread = useMemo(() => {
+    if (viewers > 0 || hidden) return 0;
+    const seenIndex = seenId === null ? -1 : received.findIndex((m) => m.id === seenId);
+    return withoutBlocked(received.slice(seenIndex + 1), blocked).length;
+  }, [viewers, hidden, seenId, received, blocked]);
 
   // Screen readers hear once that messages started coming while the chat is
   // out of sight (not every one: a busy chat would drown out the game)

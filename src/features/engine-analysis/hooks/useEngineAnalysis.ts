@@ -79,6 +79,7 @@ export function useEngineAnalysis({
       setAnalysis({ isAnalyzing: true });
 
       debounceTimerRef.current = setTimeout(() => {
+        debounceTimerRef.current = null;
         stop();
         analyze(fen, requestId);
       }, debounceMs);

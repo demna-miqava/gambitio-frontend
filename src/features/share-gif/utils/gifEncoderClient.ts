@@ -47,8 +47,12 @@ export interface EncoderPort {
   terminate(): void;
 }
 
-/** Encodes in a worker. Pixel buffers are transferred, not copied. */
-export function createWorkerBackend(port: EncoderPort): GifEncoderBackend {
+/**
+ * Encodes in a worker. Pixel buffers are transferred, not copied. When
+ * `signal` aborts, the worker is stopped at once (not after the frame it's
+ * on) and whatever waits on it rejects with an AbortError.
+ */
+export function createWorkerBackend(port: EncoderPort, signal?: AbortSignal): GifEncoderBackend {
   const waiting: { resolve: (reply: EncoderReply) => void; reject: (error: Error) => void }[] = [];
   let failure: Error | null = null;
   let closed = false;
@@ -79,6 +83,21 @@ export function createWorkerBackend(port: EncoderPort): GifEncoderBackend {
     return reply;
   };
 
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    signal?.removeEventListener("abort", abort);
+    port.onmessage = null;
+    port.onerror = null;
+    port.terminate();
+    fail(new EncoderWorkerError("GIF encoder closed"));
+  };
+  const abort = () => {
+    fail(new DOMException("GIF generation was cancelled", "AbortError"));
+    close();
+  };
+  signal?.addEventListener("abort", abort);
+
   return {
     async start(width, height, samples) {
       await request({ type: "start", width, height, samples }, [samples.buffer]);
@@ -96,14 +115,7 @@ export function createWorkerBackend(port: EncoderPort): GifEncoderBackend {
       if (reply.type !== "done") throw new EncoderWorkerError(`Unexpected reply: ${reply.type}`);
       return reply.bytes;
     },
-    close() {
-      if (closed) return;
-      closed = true;
-      port.onmessage = null;
-      port.onerror = null;
-      port.terminate();
-      fail(new EncoderWorkerError("GIF encoder closed"));
-    },
+    close,
   };
 }
 

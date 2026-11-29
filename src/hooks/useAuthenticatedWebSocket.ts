@@ -33,7 +33,8 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * Only the latest getUrl call fills in `protocols`. react-use-websocket
  * starts a new connect without cancelling the last one's (e.g. reconnecting
  * at once while a connect is still retrying for a token): the older one
- * stops asking and leaves the token alone.
+ * stops asking and leaves the token alone. So does one still asking when
+ * the component unmounts.
  *
  * getUrl never throws: react-use-websocket treats a throwing URL function
  * as "give up for good" (no socket, no close event, no more retries). If a
@@ -51,6 +52,12 @@ export const useAuthenticatedWebSocket = (
   const { getToken, isSignedIn } = useAuth();
   const protocols = useRef<string[]>([WS_PROTOCOL]).current;
   const latestCall = useRef(0);
+  useEffect(
+    () => () => {
+      latestCall.current++;
+    },
+    []
+  );
 
   const getUrl = useCallback(async () => {
     const call = ++latestCall.current;

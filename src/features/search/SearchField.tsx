@@ -7,6 +7,7 @@ import { searchPlayers } from "@/services/user";
 import { loadOpenings, loadedOpenings, type OpeningTable } from "@/features/openings/openings";
 import { searchOpenings } from "@/features/openings/searchOpenings";
 import { stillMatching } from "./stillMatching";
+import { emptyMessage } from "./emptyMessage";
 import { useShortcutKey } from "@/features/game/hooks/useShortcutKey";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useUser } from "@/hooks/useUser";
@@ -63,18 +64,22 @@ export const SearchField = ({ className }: { className?: string }) => {
 
   // The opening table is fetched when the field is first used
   const [table, setTable] = useState<OpeningTable | null>(loadedOpenings);
-  const wantsTable = open && !table;
+  const [tableFailed, setTableFailed] = useState(false);
+  const wantsTable = open && !table && !tableFailed;
   useEffect(() => {
     if (!wantsTable) return;
     let current = true;
     loadOpenings()
       .then((loaded) => current && setTable(loaded))
       // No openings in the results; the next use of the field tries again
-      .catch(() => {});
+      .catch(() => current && setTableFailed(true));
     return () => {
       current = false;
     };
   }, [wantsTable]);
+  useEffect(() => {
+    if (!open) setTableFailed(false);
+  }, [open]);
 
   // By what is in the field now, not by what was last asked: while the
   // pause before asking runs, a name is already being looked for
@@ -315,11 +320,12 @@ export const SearchField = ({ className }: { className?: string }) => {
         {/* Beside the list, not in it: a listbox holds options only */}
         {showList && flat.length === 0 && (
           <p role="status" className="px-3 py-2.5 text-sm text-muted-foreground">
-            {waiting || (open && !table)
-              ? "Searching…"
-              : players.isError && canBeName
-                ? "Couldn't search players. Check your connection and try again."
-                : `Nothing found for “${query}”.`}
+            {emptyMessage({
+              query,
+              searching: waiting || wantsTable,
+              playersFailed: players.isError && canBeName,
+              openingsFailed: tableFailed,
+            })}
           </p>
         )}
       </div>

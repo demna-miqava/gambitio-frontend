@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useWebSocket from "react-use-websocket";
 import { toast } from "sonner";
+import { ON_MESSAGE_ONLY } from "@/constants/websocket";
 import { BOARD_CONFIG } from "@/features/game/constants/board-config";
 import { useAuthenticatedWebSocket, useSocketReauth } from "@/hooks/useAuthenticatedWebSocket";
 import type { MatchmakingMessage } from "../types/websocket-messages";
@@ -125,6 +126,7 @@ export const useMatchmaking = ({
   }, [authenticatedUrl, fail]);
 
   const { getWebSocket, sendMessage, readyState } = useWebSocket(getUrl, {
+    ...ON_MESSAGE_ONLY,
     protocols,
     shouldReconnect: () => false,
     onMessage: (event) => {

@@ -95,11 +95,14 @@ const OpponentField = ({
   value,
   onChange,
   id,
+  labelled = false,
   className,
 }: {
   value: string | undefined;
   onChange: (value: string | undefined) => void;
   id: string;
+  /** The caller shows a label for `id` itself, so the field adds none */
+  labelled?: boolean;
   className?: string;
 }) => {
   const [text, setText] = useState(value ?? "");
@@ -113,9 +116,11 @@ const OpponentField = ({
   };
   return (
     <form onSubmit={submit} role="search" className={cn("relative", className)}>
-      <Label htmlFor={id} className="sr-only">
-        Opponent
-      </Label>
+      {!labelled && (
+        <Label htmlFor={id} className="sr-only">
+          Opponent
+        </Label>
+      )}
       <Input
         id={id}
         value={text}
@@ -134,6 +139,9 @@ const OpponentField = ({
           type="button"
           aria-label="Clear opponent"
           className="absolute top-1/2 right-1 flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          // Keeps the cursor in the field: its blur would apply the text
+          // being cleared, before the click got here
+          onMouseDown={(event) => event.preventDefault()}
           onClick={() => {
             setText("");
             if (value) onChange(undefined);
@@ -191,13 +199,14 @@ const FilterControls = ({
 
       <div className={cn(stacked && "grid gap-1.5")}>
         {stacked && (
-          <Label htmlFor={`${idPrefix}-opponent`} className="text-xs text-muted-foreground" aria-hidden="true">
+          <Label htmlFor={`${idPrefix}-opponent`} className="text-xs text-muted-foreground">
             Opponent
           </Label>
         )}
         <OpponentField
           key={filters.opponent ?? ""}
           id={`${idPrefix}-opponent`}
+          labelled={stacked}
           value={filters.opponent}
           onChange={(v) => onChange("opponent", v)}
           className={stacked ? "w-full" : "w-48"}

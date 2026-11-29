@@ -70,6 +70,8 @@ export class ReviewEngine {
   }
 
   private start(): Promise<void> {
+    // No worker for an engine that's been stopped: nothing would end it
+    if (this.terminated) return Promise.reject(new ReviewAbortedError());
     if (!this.started) {
       this.started = (async () => {
         const worker = this.createWorker();

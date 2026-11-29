@@ -17,6 +17,7 @@ const game = (over: Partial<WatchedGame> = {}): WatchedGame => ({
   clockRunning: true,
   whiteTimeLeft: 290_000,
   blackTimeLeft: 295_000,
+  clockSync: 1,
   result: null,
   reason: null,
   ...over,

@@ -17,7 +17,8 @@ export const StudyEngine = ({
 }: {
   /** The shared position */
   fen: string;
-  onPlayMove: (uci: string) => void;
+  /** Left out while the room isn't connected: a line's move can't be played then */
+  onPlayMove?: (uci: string) => void;
 }) => {
   const { engineEnabled, setEngineEnabled, analysis } = useAnalysis();
   const switchId = useId();

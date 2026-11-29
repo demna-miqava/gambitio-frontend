@@ -62,7 +62,7 @@ export const useProfileSetup = () => {
 
   const {
     data: availabilityData,
-    isLoading: isCheckingUsername,
+    isLoading: isAvailabilityLoading,
     isFetched: isAvailabilityFetched,
     isError: isAvailabilityError,
     refetch: refetchAvailability,
@@ -77,6 +77,9 @@ export const useProfileSetup = () => {
 
   const isUsernameAvailable = availabilityData?.available ?? false;
   const isCurrentUsername = isValidFormat && debouncedUsername === username;
+  // In the pause after typing, the answer held is still the previous
+  // name's: the name in the field counts as being checked
+  const isCheckingUsername = isAvailabilityLoading || (isValidFormat && !isCurrentUsername);
   // A failed request says nothing about the name, so it isn't shown as taken
   const availabilityCheckFailed = isCurrentUsername && isAvailabilityError;
   const showAvailabilityStatus =
@@ -106,7 +109,7 @@ export const useProfileSetup = () => {
   });
 
   const canProceedToSkill =
-    isValidFormat && isUsernameAvailable && !isCheckingUsername;
+    isCurrentUsername && isUsernameAvailable && !isCheckingUsername;
 
   const goToSkillStep = () => {
     if (canProceedToSkill) {

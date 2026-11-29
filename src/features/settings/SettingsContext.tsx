@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo } from "react";
 import { useTheme } from "@/context/ThemeContext";
 import { isPaletteId } from "@/constants/palettes";
 import { useGetSettings } from "./hooks/useGetSettings";
@@ -9,6 +9,12 @@ type SettingsContextType = {
   settings: Settings | undefined;
   /** Only `mutate`: it's stable, unlike the rest of the mutation's state */
   updateSettings: Pick<ReturnType<typeof useUpdateSettings>, "mutate">;
+  /**
+   * The saved settings couldn't be loaded. Their controls stay locked (see
+   * SettingSwitch) until `retryLoad` gets them
+   */
+  loadFailed: boolean;
+  retryLoad: () => void;
 };
 
 const SettingsContext = createContext<SettingsContextType | undefined>(
@@ -16,7 +22,9 @@ const SettingsContext = createContext<SettingsContextType | undefined>(
 );
 
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
-  const { data: settings } = useGetSettings();
+  const { data: settings, isError, refetch } = useGetSettings();
+  const loadFailed = isError && !settings;
+  const retryLoad = useCallback(() => void refetch(), [refetch]);
   // useMutation returns a new object on every render (and its status changes
   // around each save), which would hand every settings reader (the live game
   // board included) a new context value each time. Its mutate is stable.
@@ -38,8 +46,10 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     () => ({
       settings: settings?.data,
       updateSettings: { mutate },
+      loadFailed,
+      retryLoad,
     }),
-    [settings?.data, mutate]
+    [settings?.data, mutate, loadFailed, retryLoad]
   );
 
   return (

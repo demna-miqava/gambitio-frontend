@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { WS_BASE_URL } from "@/constants/apiConfig";
 import { ROUTES } from "@/constants/routes";
 import { QKEY_STUDY_ROOMS } from "@/constants/queryKeys";
-import { RECONNECT_OPTIONS } from "@/constants/websocket";
+import { ON_MESSAGE_ONLY, RECONNECT_OPTIONS } from "@/constants/websocket";
 import { useAuthenticatedWebSocket, useSocketReauth } from "@/hooks/useAuthenticatedWebSocket";
 import { useUser } from "@/hooks/useUser";
 import { parseWebSocketMessage } from "@/features/game/utils/websocket-helpers";
@@ -31,6 +31,10 @@ const RATE_LIMIT_SYNC_DELAY_MS = 1_000;
  * (and on "sync"), then small versioned changes; see applyStudyMessage.
  * Moving around the tree is shown at once (the server's echo confirms it);
  * moves, comments and arrows appear when the server has stored them.
+ *
+ * While the socket is down nothing is sent, and nothing is kept to send
+ * later: the room has moved on by the reconnect, which brings its whole
+ * state. `send` says whether the message went out.
  */
 export const useStudyRoom = (roomId: number) => {
   const navigate = useNavigate();
@@ -76,8 +80,9 @@ export const useStudyRoom = (roomId: number) => {
     [navigate, queryClient]
   );
 
-  const { sendMessage, readyState } = useWebSocket(getUrl, {
+  const { sendMessage, readyState, getWebSocket } = useWebSocket(getUrl, {
     ...RECONNECT_OPTIONS,
+    ...ON_MESSAGE_ONLY,
     // A room we can't open stays closed (not a member, or it's gone)
     shouldReconnect: () => !notFoundRef.current && !leaving.current,
     protocols,
@@ -157,16 +162,21 @@ export const useStudyRoom = (roomId: number) => {
 
   useSocketReauth(sendMessage, readyState);
 
+  // Never queued while disconnected: a move, a deletion or a step sent on
+  // the reconnect would land on a room that has changed since
   const send = useCallback(
-    (message: StudyClientMessage) => sendMessage(JSON.stringify(message)),
-    [sendMessage]
+    (message: StudyClientMessage): boolean => {
+      if (getWebSocket()?.readyState !== WebSocket.OPEN) return false;
+      sendMessage(JSON.stringify(message), false);
+      return true;
+    },
+    [getWebSocket, sendMessage]
   );
 
   // One "sync" at a time; the room's study_state answers it
   const requestSync = () => {
     if (syncPending.current) return;
-    syncPending.current = true;
-    send({ type: "sync" });
+    syncPending.current = send({ type: "sync" });
   };
 
   /** Moves the shared view to a node (shown here at once). */

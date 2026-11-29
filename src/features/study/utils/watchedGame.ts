@@ -29,6 +29,8 @@ export interface WatchedGame {
   clockRunning: boolean;
   whiteTimeLeft: number | null;
   blackTimeLeft: number | null;
+  /** Goes up each time the server sets the clocks, also to the values they had (see useClock) */
+  clockSync: number;
   result: GameResult | null;
   reason: GameEndReason | null;
 }
@@ -69,6 +71,7 @@ export function applyWatchedGameMessage(
         clockRunning: data.clockRunning,
         whiteTimeLeft: data.whiteTimeLeft,
         blackTimeLeft: data.blackTimeLeft,
+        clockSync: (game?.clockSync ?? 0) + 1,
         result: data.result ?? null,
         reason: data.reason ?? null,
       };
@@ -86,6 +89,7 @@ export function applyWatchedGameMessage(
           clockRunning: message.clockRunning,
           whiteTimeLeft: message.whiteTimeLeft,
           blackTimeLeft: message.blackTimeLeft,
+          clockSync: game.clockSync + 1,
         },
         changed: true,
       };
@@ -101,13 +105,22 @@ export function applyWatchedGameMessage(
           clockRunning: message.clockRunning,
           whiteTimeLeft: message.whiteTimeLeft,
           blackTimeLeft: message.blackTimeLeft,
+          clockSync: game.clockSync + 1,
         },
         changed: true,
       };
     }
     case "time_added":
       return game
-        ? { game: { ...game, whiteTimeLeft: message.whiteTimeLeft, blackTimeLeft: message.blackTimeLeft }, changed: false }
+        ? {
+            game: {
+              ...game,
+              whiteTimeLeft: message.whiteTimeLeft,
+              blackTimeLeft: message.blackTimeLeft,
+              clockSync: game.clockSync + 1,
+            },
+            changed: false,
+          }
         : keep;
     case "game_ended":
       return game

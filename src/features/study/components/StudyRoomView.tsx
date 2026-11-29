@@ -26,7 +26,8 @@ interface StudyRoomViewProps {
   snapshot: StudyRoomSnapshot;
   myId: number;
   connected: boolean;
-  send: (message: StudyClientMessage) => void;
+  /** False when the message couldn't go out (the socket is down) */
+  send: (message: StudyClientMessage) => boolean;
   goTo: (nodeId: string) => void;
   boardResetKey: number;
   /** Latest change by someone else, e.g. "bob played 3. Bb5" */
@@ -65,12 +66,15 @@ export const StudyRoomView = memo(function StudyRoomView({
   const { pendingPromotion, selectPromotion, cancelPromotion, playTyped, clearShapes } = useStudyBoard({
     node,
     send,
+    connected,
     resetKey: boardResetKey,
   });
   const { engineEnabled } = useAnalysis();
   // An engine line's first move, played in the room like a move on the board
   const playEngineMove = useCallback(
-    (uci: string) => send({ type: "move", nodeId: node.id, uci }),
+    (uci: string) => {
+      send({ type: "move", nodeId: node.id, uci });
+    },
     [send, node.id]
   );
   const lineFens = [rootOf(state).fen, ...pathTo(state, node.id).map((id) => nodeOf(state, id)!.fen)];
@@ -123,7 +127,7 @@ export const StudyRoomView = memo(function StudyRoomView({
         onCopyPgn={copyPgn}
         onFlip={flip}
         onClearShapes={clearShapes}
-        canClearShapes={node.shapes.length > 0}
+        canClearShapes={connected && node.shapes.length > 0}
         onExit={onExit}
         className="order-1"
       />
@@ -143,7 +147,7 @@ export const StudyRoomView = memo(function StudyRoomView({
 
       {/* Phones: right under the board */}
       <div className="order-2 space-y-2 lg:order-6 lg:shrink-0 lg:border-t lg:border-border lg:p-3">
-        <StudyControls state={state} onGoTo={goTo} send={send} />
+        <StudyControls state={state} onGoTo={goTo} send={send} connected={connected} />
         <TypedMoveInput onSubmit={playTyped} />
       </div>
 
@@ -160,7 +164,7 @@ export const StudyRoomView = memo(function StudyRoomView({
       {/* Phones: under the controls. Desktop: under the people (same order
           as each; it follows both in the markup) */}
       <div className="order-2 lg:shrink-0 lg:border-b lg:border-border lg:px-4 lg:py-2.5">
-        <StudyEngine fen={node.fen} onPlayMove={playEngineMove} />
+        <StudyEngine fen={node.fen} onPlayMove={connected ? playEngineMove : undefined} />
       </div>
 
       <div className="order-3 flex flex-col rounded-xl bg-card lg:min-h-0 lg:flex-1 lg:rounded-none lg:bg-transparent">
@@ -171,7 +175,7 @@ export const StudyRoomView = memo(function StudyRoomView({
       </div>
 
       <div className="order-4 lg:order-5 lg:shrink-0 lg:border-t lg:border-border lg:px-3 lg:py-2.5">
-        <StudyComment node={node} send={send} />
+        <StudyComment node={node} send={send} connected={connected} />
       </div>
 
       {/* Renders nothing when this member has no chat here */}

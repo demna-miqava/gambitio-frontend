@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { useNow } from "../hooks/useNow";
 import { useTournamentActions } from "../hooks/useTournament";
 import type { TournamentState } from "../types";
-import { stillPairing, tournamentPhase } from "../utils/tournamentFormat";
+import { countdownEnd, stillPairing, tournamentPhase } from "../utils/tournamentFormat";
 import { ordinal } from "./TournamentStatusCard";
 
 /**
@@ -70,7 +70,7 @@ export const TournamentPostGame = ({
 }: TournamentPostGameProps) => {
   const { join } = useTournamentActions(tournamentId);
   const running = state?.tournament.status === "running";
-  const now = useNow(1_000, running);
+  const now = useNow(1_000, running, state ? countdownEnd(state.tournament) : null);
   const phase = state ? tournamentPhase(state.tournament, now) : null;
   const me = state?.me;
 

@@ -1,5 +1,5 @@
 import { ProvisionalMark } from "@/components/ProvisionalMark";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -60,10 +60,11 @@ const HeadToHead = ({ player, linksInNewTab }: { player: PopoverPlayer; linksInN
   const games = data ? data.wins + data.draws + data.losses : 0;
   const { won = 0, lost = 0, drawn = 0 } = data?.series ?? {};
   const last = data?.recentGames.find((game) => game.status === "finished");
+  const headingId = useId();
 
   return (
-    <section className="space-y-2.5" aria-labelledby="player-popover-record">
-      <h3 id="player-popover-record" className="text-xs font-medium text-muted-foreground">
+    <section className="space-y-2.5" aria-labelledby={headingId}>
+      <h3 id={headingId} className="text-xs font-medium text-muted-foreground">
         You against {player.username}
         {games > 0 && (
           <span className="font-normal tabular-nums">
@@ -147,6 +148,15 @@ const Friendship = ({
   switch (status.kind) {
     case "loading":
       return <Skeleton className="h-8 w-full" />;
+    case "error":
+      return (
+        <div className="col-span-2 flex items-center justify-between gap-3 text-sm text-muted-foreground">
+          Couldn't check if you're friends.
+          <Button size="sm" variant="outline" onClick={status.retry}>
+            Retry
+          </Button>
+        </div>
+      );
     case "friends":
       // Friends can race each other at puzzles from here, but not from a
       // game being played: a duel leaves the page, and its invite would
@@ -291,11 +301,12 @@ export const PlayerCard = ({
   const { id: viewerId } = useUser();
   const avatarSrc = useAvatarSrc();
   const isSelf = viewerId === player.id;
-  const { data, isPending } = useQuery({
+  const { data, isPending, isError, refetch } = useQuery({
     queryKey: [QKEY_USER_PROFILE, player.id],
     queryFn: () => getUserProfile(player.id),
   });
   const profile = data?.user;
+  const profileFailed = isError && !profile;
 
   return (
     <div className="space-y-4">
@@ -319,7 +330,15 @@ export const PlayerCard = ({
         </div>
       </div>
 
-      {showRatings && (
+      {showRatings && profileFailed && (
+        <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+          Couldn't load their ratings.
+          <Button size="sm" variant="outline" onClick={() => refetch()}>
+            Retry
+          </Button>
+        </div>
+      )}
+      {showRatings && !profileFailed && (
         <dl className="grid grid-cols-3 gap-2">
           {RATINGS.map(({ speed: pool, key, provisional, label }) => (
             <div
@@ -594,6 +613,12 @@ export const PlayerPopover = ({
           <SheetContent
             side="bottom"
             onEscapeKeyDown={keepOpenForConfirm}
+            // The name isn't a SheetTrigger, so the sheet has nothing to give
+            // focus back to. Not when focus is somewhere already (the report form)
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              if (!document.activeElement || document.activeElement === document.body) triggerEl?.focus();
+            }}
             className="max-h-[85svh] gap-0 overflow-y-auto rounded-t-2xl bg-card px-4 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
           >
             <SheetTitle className="sr-only">{label}</SheetTitle>

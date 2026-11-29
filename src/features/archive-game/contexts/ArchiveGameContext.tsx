@@ -152,6 +152,9 @@ export const ArchiveGameProvider = ({
     previousNode.current = currentNode;
   }, [currentNode, syncBoardTo, playSound]);
 
+  // A promotion still to be picked was for the position left behind
+  useLayoutEffect(() => setPendingPromotion(null), [currentNode]);
+
   const goTo = useCallback((next: NodePath) => setPath(next), [setPath]);
   const goToStart = useCallback(() => setPath([]), [setPath]);
   const goToEnd = useCallback(() => setPath(Tree.endOfLine(root, path)), [root, path, setPath]);

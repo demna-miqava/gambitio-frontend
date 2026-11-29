@@ -5,8 +5,17 @@
 // (public/_headers) needs no 'unsafe-inline' or hash for scripts.
 // Not bundled by Vite: plain ES5 so it runs in any browser that loads the page.
 (function () {
+  // Each value on its own: storage that is blocked, or one damaged value,
+  // still leaves the system theme and the other value to apply
+  function read(key) {
+    try {
+      return JSON.parse(localStorage.getItem(key));
+    } catch (e) {
+      return null;
+    }
+  }
   try {
-    var stored = JSON.parse(localStorage.getItem("theme"));
+    var stored = read("theme");
     var dark =
       stored === "dark" ||
       (stored !== "light" &&
@@ -18,7 +27,7 @@
       emerald: ["#f4f4f4", "#0e0e0e"],
       walnut: ["#f8f4ef", "#100e0b"],
     };
-    var palette = JSON.parse(localStorage.getItem("palette"));
+    var palette = read("palette");
     if (!Object.prototype.hasOwnProperty.call(backgrounds, palette)) palette = "emerald";
     document.documentElement.dataset.palette = palette;
     document

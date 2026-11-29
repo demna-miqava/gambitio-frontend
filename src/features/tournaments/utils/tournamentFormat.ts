@@ -78,6 +78,13 @@ export function tournamentPhase(
 }
 
 /**
+ * When a tournament's countdown reaches zero (ms): its start while it is
+ * scheduled, its end once it runs. After that there is nothing to count.
+ */
+export const countdownEnd = (tournament: Pick<Tournament, "status" | "startsAt" | "endsAt">): number =>
+  new Date(tournament.status === "scheduled" ? tournament.startsAt : tournament.endsAt).getTime();
+
+/**
  * How long before the end the last games are started: the tournament's
  * clock, a minute at most. The server's rule (lastPairingMs in its
  * src/game/arena.ts); keep the two the same.
@@ -113,11 +120,15 @@ export const sheetDigits = (sheet: string): { points: string; onStreak: boolean 
  * shifted because of others (asking now and then is enough). `stale` says
  * the tournament changed state and the whole lobby should be fetched again.
  * "pairings" lists the games just started: `pairedGameId` is the viewer's
- * own, when they are in one, for the page to open.
+ * own, when they are in one, for the page to open. The socket can deliver
+ * it before the lobby itself (it joins the tournament's messages first,
+ * then reads the state), so the viewer is known by `viewerId` then, not by
+ * a lobby there isn't yet.
  */
 export function applyTournamentMessage(
   state: TournamentState | undefined,
-  message: TournamentServerMessage
+  message: TournamentServerMessage,
+  viewerId: number | undefined = state?.me?.userId
 ): {
   state: TournamentState | undefined;
   stale: boolean;
@@ -125,16 +136,15 @@ export function applyTournamentMessage(
   pairedGameId?: number;
 } {
   if (message.type === "state") return { state: message.data, stale: false };
-  if (!state) return { state, stale: false };
   if (message.type === "pairings") {
-    const viewerId = state.me?.userId;
     const mine =
       viewerId === undefined
         ? undefined
         : message.data.games.find((game) => game.whiteId === viewerId || game.blackId === viewerId);
     if (!mine) return { state, stale: false };
-    return { state: { ...state, myGameId: mine.id }, stale: false, pairedGameId: mine.id };
+    return { state: state && { ...state, myGameId: mine.id }, stale: false, pairedGameId: mine.id };
   }
+  if (!state) return { state, stale: false };
   if (message.type === "standings") {
     const { standings, standingsTotal, liveGames, playerCount, changed = [] } = message.data;
     const mine: Standing | undefined = state.me

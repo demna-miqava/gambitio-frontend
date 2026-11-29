@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import type {
   GameErrorMessage,
@@ -25,13 +25,23 @@ const HERE: AwayStatus = { away: false, claimInSeconds: null };
 /**
  * Which of a live game's players are away from the board, as the server
  * reports it (see utils/connection.ts for the grace before it shows).
- * `statusOf(id)` is re-read every second while someone is away, so a
- * countdown built on it runs. Nobody is away once the game is over.
+ * While someone is away their status is worked out every second, and the
+ * caller re-renders when it has changed, so a countdown built on
+ * `statusOf(id)` runs. Nobody is away once the game is over.
+ *
+ * `countdown: false` is for a caller that only shows who is away: it
+ * re-renders when that changes, not for every second of the countdown
+ * (whose `claimInSeconds` it must not read).
  */
-export const usePlayerConnections = () => {
+export const usePlayerConnections = ({ countdown = true }: { countdown?: boolean } = {}) => {
   const { gameEnded } = useLiveGame();
   const [players, setPlayers] = useState<AwayPlayers>(NOBODY_AWAY);
   const [now, setNow] = useState(() => Date.now());
+  // The time the statuses on screen were worked out for
+  const shownAtRef = useRef(now);
+  useEffect(() => {
+    shownAtRef.current = now;
+  }, [now]);
 
   const handleInitialState = useCallback(({ data }: InitialGameStateMessage) => {
     const at = Date.now();
@@ -57,10 +67,20 @@ export const usePlayerConnections = () => {
   const anyoneGone = !gameEnded && Object.keys(players.goneAt).length > 0;
   useEffect(() => {
     if (!anyoneGone) return;
+    const gone = Object.keys(players.goneAt).map(Number);
+    const unchanged = (from: number, to: number) =>
+      gone.every((id) => {
+        const before = awayStatus(players, id, from);
+        const after = awayStatus(players, id, to);
+        return before.away === after.away && (!countdown || before.claimInSeconds === after.claimInSeconds);
+      });
     // Often enough that the grace ends and the countdown turns on time
-    const tick = setInterval(() => setNow(Date.now()), Math.min(1000, AWAY_GRACE_MS / 3));
+    const tick = setInterval(() => {
+      const at = Date.now();
+      if (!unchanged(shownAtRef.current, at)) setNow(at);
+    }, Math.min(1000, AWAY_GRACE_MS / 3));
     return () => clearInterval(tick);
-  }, [anyoneGone]);
+  }, [anyoneGone, players, countdown]);
 
   const statusOf = useCallback(
     (userId: number): AwayStatus => (gameEnded ? HERE : awayStatus(players, userId, now)),

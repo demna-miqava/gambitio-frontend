@@ -153,7 +153,7 @@ const MatchActions = ({
         short="Draw"
         onClick={confirmFirst ? () => setConfirming("draw") : onOfferDraw}
         // No draw before both sides have moved: the game is aborted instead
-        disabled={disabled || drawOfferSent || !canOfferDraw || canAbort}
+        disabled={disabled || drawOfferSent || !canOfferDraw || !hasMoves}
       >
         {drawOfferSent ? "Draw offered" : "Offer draw"}
       </Action>

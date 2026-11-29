@@ -5,7 +5,7 @@ import { useParams } from "react-router-dom";
 import { useAuthenticatedWebSocket, useSocketReauth } from "@/hooks/useAuthenticatedWebSocket";
 import { parseWebSocketMessage } from "../utils/websocket-helpers";
 import { gameMessages } from "@/services/websocketMessageDispatcher";
-import { RECONNECT_OPTIONS } from "@/constants/websocket";
+import { ON_MESSAGE_ONLY, RECONNECT_OPTIONS } from "@/constants/websocket";
 import { parsePositiveId } from "@/utils/ids";
 import type { GameWebSocketMessage } from "../types/websocket-messages";
 
@@ -39,6 +39,7 @@ export const useGameWebSocket = () => {
 
   const { sendMessage, readyState, getWebSocket } = useWebSocket(getUrl, {
     ...RECONNECT_OPTIONS,
+    ...ON_MESSAGE_ONLY,
     protocols,
     onOpen: () => {
       setHasConnected(true);

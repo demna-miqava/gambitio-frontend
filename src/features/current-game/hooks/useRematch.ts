@@ -91,6 +91,11 @@ export const useRematch = () => {
       } else if (type === GAME_MESSAGE_TYPES.REMATCH_RESPONSE) {
         setRematchOffered(true);
       }
+    } else if (type === GAME_MESSAGE_TYPES.REMATCH_REQUEST) {
+      // Refused for another reason (the server couldn't just now): nothing
+      // was asked, so it can be asked again
+      setRematchRequested(false);
+      setRematchUsed(false);
     }
   }, []);
 

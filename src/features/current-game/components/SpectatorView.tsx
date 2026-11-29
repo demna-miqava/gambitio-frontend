@@ -74,10 +74,11 @@ const SpectatorBoard = ({ orientation }: { orientation: PlayerColor }) => {
     ratingChanges,
     whiteTimeLeft,
     blackTimeLeft,
+    clockSync,
     connectionStatus,
   } = useLiveGame();
   const shownLine = useShownLine();
-  const { statusOf } = usePlayerConnections();
+  const { statusOf } = usePlayerConnections({ countdown: false });
 
   const playerInfo = (side: PlayerColor) => {
     const player = side === "white" ? game.whitePlayer : game.blackPlayer;
@@ -123,6 +124,7 @@ const SpectatorBoard = ({ orientation }: { orientation: PlayerColor }) => {
       isActive={clockRunning && turn === side}
       gameEnded={gameEnded}
       serverTimeLeft={side === "white" ? whiteTimeLeft : blackTimeLeft}
+      serverSync={clockSync[side]}
     />
   );
 

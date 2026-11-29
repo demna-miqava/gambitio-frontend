@@ -39,9 +39,9 @@ const PlayerSide = ({
     <UserAvatar src={player.avatarUrl} username={player.username} className="size-12 shrink-0 sm:size-14" />
     <span className="flex min-w-0 max-w-full items-center gap-1.5">
       <span className="truncate font-medium">{player.username}</span>
-      {isWinner && <Crown className="size-4 shrink-0 text-gold" aria-label="Winner" />}
+      {isWinner && <Crown className="size-4 shrink-0 text-gold" role="img" aria-label="Winner" />}
       {onStreak && (
-        <Flame className="size-4 shrink-0 text-primary" aria-label="On a streak: points count double" />
+        <Flame className="size-4 shrink-0 text-primary" role="img" aria-label="On a streak: points count double" />
       )}
     </span>
   </Link>

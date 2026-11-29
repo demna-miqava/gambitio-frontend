@@ -7,6 +7,8 @@ import type { FriendRequest } from "@/features/friends/types";
 
 export type FriendshipStatus =
   | { kind: "loading" }
+  /** The friend list or the requests couldn't be loaded: nothing is known */
+  | { kind: "error"; retry: () => void }
   | { kind: "self" }
   | { kind: "none" }
   | { kind: "friends" }
@@ -49,6 +51,15 @@ export const useFriendship = (profile?: { id: number; username: string }) => {
   else if (friendLookup.isPending || pending.isPending) status = { kind: "loading" };
   else if (friendLookup.data?.data.some((friend) => friend.id === profile.id)) {
     status = { kind: "friends" };
+  } else if (!friendLookup.data || !pending.data) {
+    // Not "none": that offers Add friend to someone who may be one already
+    status = {
+      kind: "error",
+      retry: () => {
+        if (!friendLookup.data) void friendLookup.refetch();
+        if (!pending.data) void pending.refetch();
+      },
+    };
   } else {
     // The request ids come back as strings
     const id = String(profile.id);

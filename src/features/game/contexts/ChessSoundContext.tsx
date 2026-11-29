@@ -32,30 +32,39 @@ interface ChessSoundContextValue {
 const ChessSoundContext = createContext<ChessSoundContextValue | null>(null);
 
 interface SoundPlayer {
-  context: AudioContext;
-  gain: GainNode;
+  /** Null in a browser without Web Audio: every sound is then a fallback */
+  context: AudioContext | null;
+  gain: GainNode | null;
   /** Decoded sounds, ready to start at once */
   buffers: Partial<Record<ChessSoundType, AudioBuffer>>;
   /** For a sound that couldn't be fetched or decoded (e.g. no CORS) */
   fallbacks: Partial<Record<ChessSoundType, HTMLAudioElement>>;
 }
 
+const fallbackAudio = (url: string) => {
+  const audio = new Audio(url);
+  audio.volume = VOLUME;
+  return audio;
+};
+
+/** `dropped`: the player was closed meanwhile (the provider unmounted), so nothing more is made for it */
 const loadSound = async (
   player: SoundPlayer,
+  context: AudioContext,
   type: ChessSoundType,
-  url: string
+  url: string,
+  dropped: () => boolean
 ) => {
   try {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    player.buffers[type] = await player.context.decodeAudioData(
-      await response.arrayBuffer()
-    );
+    const data = await response.arrayBuffer();
+    if (dropped()) return;
+    player.buffers[type] = await context.decodeAudioData(data);
   } catch (error) {
+    if (dropped()) return;
     console.warn(`Sound "${type}" plays without Web Audio:`, error);
-    const audio = new Audio(url);
-    audio.volume = VOLUME;
-    player.fallbacks[type] = audio;
+    player.fallbacks[type] = fallbackAudio(url);
   }
 };
 
@@ -80,21 +89,28 @@ export const ChessSoundProvider = ({ children }: { children: React.ReactNode }) 
   // All three sounds are fetched and decoded here, ahead of the first move.
   useEffect(() => {
     if (!enabled || playerRef.current) return;
-    if (typeof AudioContext === "undefined") return;
+    if (typeof AudioContext === "undefined") {
+      if (typeof Audio === "undefined") return;
+      const fallbacks: SoundPlayer["fallbacks"] = {};
+      for (const type of SOUND_TYPES) fallbacks[type] = fallbackAudio(SOUND_URLS[type]);
+      playerRef.current = { context: null, gain: null, buffers: {}, fallbacks };
+      return;
+    }
     const context = new AudioContext({ latencyHint: "interactive" });
     const gain = context.createGain();
     gain.gain.value = VOLUME;
     gain.connect(context.destination);
     const player: SoundPlayer = { context, gain, buffers: {}, fallbacks: {} };
     playerRef.current = player;
-    for (const type of SOUND_TYPES) void loadSound(player, type, SOUND_URLS[type]);
+    const dropped = () => playerRef.current !== player;
+    for (const type of SOUND_TYPES) void loadSound(player, context, type, SOUND_URLS[type], dropped);
   }, [enabled]);
 
   // Closed with the provider (signing out unmounts it): browsers allow only
   // a few audio contexts per page, and an open one keeps the audio device busy
   useEffect(
     () => () => {
-      playerRef.current?.context.close().catch(() => {});
+      playerRef.current?.context?.close().catch(() => {});
       playerRef.current = null;
     },
     []
@@ -138,12 +154,12 @@ export const ChessSoundProvider = ({ children }: { children: React.ReactNode }) 
       };
 
       const buffer = player.buffers[soundType];
-      if (buffer) {
-        const { context } = player;
+      const { context, gain } = player;
+      if (buffer && context && gain) {
         const start = () => {
           const source = context.createBufferSource();
           source.buffer = buffer;
-          source.connect(player.gain);
+          source.connect(gain);
           source.start();
         };
         if (context.state === "running") {

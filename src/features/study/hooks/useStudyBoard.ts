@@ -22,15 +22,21 @@ export interface StudyPendingPromotion {
  * side) and arrows / circles drawn with the right mouse button. Arrows
  * aren't erased by a click here, since they belong to everyone; drawing the
  * same arrow again removes it.
+ *
+ * While the room isn't connected the board only shows the position: no
+ * piece moves and nothing is drawn, since neither could be sent.
  */
 export const useStudyBoard = ({
   node,
   send,
+  connected,
   resetKey,
 }: {
   /** The shared position */
   node: StudyNode;
-  send: (message: StudyClientMessage) => void;
+  /** False when the message couldn't go out (the socket is down) */
+  send: (message: StudyClientMessage) => boolean;
+  connected: boolean;
   /** Changes when the board must be put back on `node` */
   resetKey: number;
 }) => {
@@ -42,9 +48,11 @@ export const useStudyBoard = ({
   // Read from board callbacks, which chessground keeps between renders
   const nodeRef = useRef(node);
   const autoQueenRef = useRef(settings?.autoPromoteToQueenEnabled ?? false);
+  const connectedRef = useRef(connected);
   useEffect(() => {
     nodeRef.current = node;
     autoQueenRef.current = settings?.autoPromoteToQueenEnabled ?? false;
+    connectedRef.current = connected;
   });
 
   // The board is created in ChessBoardProvider's layout effect, which runs
@@ -61,7 +69,7 @@ export const useStudyBoard = ({
     const turn = syncBoard({
       cg,
       chess: chessRef.current,
-      movableColor: "both",
+      movableColor: connected ? "both" : undefined,
       lastMove: node.uci ? [node.uci.slice(0, 2) as Key, node.uci.slice(2, 4) as Key] : undefined,
     });
     setTurn(turn);
@@ -74,7 +82,7 @@ export const useStudyBoard = ({
     previousNode.current = node;
     // node.fen is the position; other node fields (comment, shapes) don't move pieces
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [node.id, node.fen, resetKey, boardReady, cgRef, chessRef, setTurn, playSound]);
+  }, [node.id, node.fen, resetKey, boardReady, connected, cgRef, chessRef, setTurn, playSound]);
 
   // Arrows and circles of the shared position (setShapes doesn't call
   // onChange). Rebuilt from checked fields only: they come from the server,
@@ -83,10 +91,24 @@ export const useStudyBoard = ({
     cgRef.current?.setShapes(toBoardShapes(node.shapes));
   }, [cgRef, node.id, node.shapes, resetKey, boardReady]);
 
+  /** Puts the shared position back on the board (a move that wasn't made, or couldn't be sent). */
+  const restore = useCallback(() => {
+    const cg = cgRef.current;
+    if (!cg) return;
+    const { fen, uci } = nodeRef.current;
+    chessRef.current.load(fen);
+    // The position's own last move again, not the undone one's squares
+    syncBoard({
+      cg,
+      chess: chessRef.current,
+      movableColor: connectedRef.current ? "both" : undefined,
+      lastMove: uci ? [uci.slice(0, 2) as Key, uci.slice(2, 4) as Key] : undefined,
+    });
+  }, [cgRef, chessRef]);
+
   const sendMove = useCallback(
-    (from: string, to: string, promotion?: string) => {
-      send({ type: "move", nodeId: nodeRef.current.id, uci: `${from}${to}${promotion ?? ""}` });
-    },
+    (from: string, to: string, promotion?: string) =>
+      send({ type: "move", nodeId: nodeRef.current.id, uci: `${from}${to}${promotion ?? ""}` }),
     [send]
   );
 
@@ -94,12 +116,14 @@ export const useStudyBoard = ({
     if (!boardReady) return;
     cgRef.current?.set({
       drawable: {
+        enabled: connected,
         eraseOnClick: false,
         onChange: (shapes) => {
           const current = nodeRef.current;
           const next = toStudyShapes(shapes);
-          if (!sameShapes(next, current.shapes)) {
-            send({ type: "shapes", nodeId: current.id, shapes: next });
+          if (sameShapes(next, current.shapes)) return;
+          if (!send({ type: "shapes", nodeId: current.id, shapes: next })) {
+            cgRef.current?.setShapes(toBoardShapes(current.shapes));
           }
         },
       },
@@ -115,36 +139,26 @@ export const useStudyBoard = ({
             });
             return;
           }
-          sendMove(orig, dest, isPromotionMove(dest as Square, piece) ? "q" : undefined);
+          if (!sendMove(orig, dest, isPromotionMove(dest as Square, piece) ? "q" : undefined)) restore();
         },
       },
     });
-  }, [cgRef, send, sendMove, boardReady]);
+  }, [cgRef, send, sendMove, restore, boardReady, connected]);
 
   const selectPromotion = useCallback(
     (piece: PieceSymbol) => {
       if (!pendingPromotion) return;
-      sendMove(pendingPromotion.from, pendingPromotion.to, piece);
+      if (!sendMove(pendingPromotion.from, pendingPromotion.to, piece)) restore();
       setPendingPromotion(null);
     },
-    [pendingPromotion, sendMove]
+    [pendingPromotion, sendMove, restore]
   );
 
   const cancelPromotion = useCallback(() => {
     setPendingPromotion(null);
     // Put the pawn back
-    const cg = cgRef.current;
-    if (!cg) return;
-    const { fen, uci } = nodeRef.current;
-    chessRef.current.load(fen);
-    // The position's own last move again, not the cancelled one's squares
-    syncBoard({
-      cg,
-      chess: chessRef.current,
-      movableColor: "both",
-      lastMove: uci ? [uci.slice(0, 2) as Key, uci.slice(2, 4) as Key] : undefined,
-    });
-  }, [cgRef, chessRef]);
+    restore();
+  }, [restore]);
 
   /** Plays a typed move ("Nf3", "e2e4") from the shared position. Returns an error, or null. */
   const playTyped = useCallback(
@@ -159,8 +173,7 @@ export const useStudyBoard = ({
       } catch {
         return `"${input}" isn't a legal move here.`;
       }
-      sendMove(move.from, move.to, move.promotion);
-      return null;
+      return sendMove(move.from, move.to, move.promotion) ? null : "Not connected. Try again in a moment.";
     },
     [sendMove]
   );
@@ -168,8 +181,7 @@ export const useStudyBoard = ({
   const clearShapes = useCallback(() => {
     const current = nodeRef.current;
     if (current.shapes.length === 0) return;
-    cgRef.current?.setShapes([]);
-    send({ type: "shapes", nodeId: current.id, shapes: [] });
+    if (send({ type: "shapes", nodeId: current.id, shapes: [] })) cgRef.current?.setShapes([]);
   }, [cgRef, send]);
 
   return { pendingPromotion, selectPromotion, cancelPromotion, playTyped, clearShapes };

@@ -29,6 +29,7 @@ export const ChangePasswordForm = () => {
                   <FormControl>
                     <PasswordInput
                       placeholder="Enter current password"
+                      autoComplete="current-password"
                       {...field}
                     />
                   </FormControl>
@@ -46,6 +47,7 @@ export const ChangePasswordForm = () => {
                   <FormControl>
                     <PasswordInput
                       placeholder="Enter new password"
+                      autoComplete="new-password"
                       {...field}
                     />
                   </FormControl>
@@ -63,6 +65,7 @@ export const ChangePasswordForm = () => {
                   <FormControl>
                     <PasswordInput
                       placeholder="Retype new password"
+                      autoComplete="new-password"
                       {...field}
                     />
                   </FormControl>

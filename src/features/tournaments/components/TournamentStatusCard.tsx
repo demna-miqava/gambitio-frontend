@@ -7,7 +7,7 @@ import { getGameRoute } from "@/constants/routes";
 import { useNow } from "../hooks/useNow";
 import { useTournamentActions } from "../hooks/useTournament";
 import type { TournamentState } from "../types";
-import { isOpen, stillPairing, tournamentPhase } from "../utils/tournamentFormat";
+import { countdownEnd, isOpen, stillPairing, tournamentPhase } from "../utils/tournamentFormat";
 
 interface TournamentStatusCardProps {
   state: TournamentState;
@@ -33,7 +33,7 @@ export const TournamentStatusCard = ({ state, viewerId, isConnected }: Tournamen
   const actions = useTournamentActions(tournament.id);
   const [confirming, setConfirming] = useState<"leave" | "cancel" | null>(null);
   const open = isOpen(tournament);
-  const now = useNow(1_000, open);
+  const now = useNow(1_000, open, countdownEnd(tournament));
   const phase = tournamentPhase(tournament, now);
   const busy = actions.join.isPending || actions.pause.isPending || actions.withdraw.isPending;
   const isCreator = viewerId !== undefined && tournament.createdBy.id === viewerId;

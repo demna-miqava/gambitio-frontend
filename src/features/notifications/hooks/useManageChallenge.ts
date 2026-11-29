@@ -205,6 +205,9 @@ export const useManageChallenge = (
 
   const removeChallenge = useCallback(
     (challengerId: number) => {
+      // A list being fetched was read before this: its answer would put the
+      // challenge back
+      void queryClient.cancelQueries({ queryKey: [QKEY_CHALLENGES] });
       queryClient.setQueryData<Challenge[]>([QKEY_CHALLENGES], (old = []) =>
         old.filter((challenge) => challenge.challengerId !== challengerId)
       );

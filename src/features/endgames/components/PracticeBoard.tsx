@@ -41,7 +41,7 @@ export const PracticeBoard = ({
     avatar: <BotAvatar rating={ENDGAME_ENGINE_RATING} className="size-8 rounded-lg" />,
   };
   const engineStatus = thinking ? (
-    <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label="Thinking" />
+    <Loader2 className="size-4 animate-spin text-muted-foreground" role="img" aria-label="Thinking" />
   ) : undefined;
   const playerRow = {
     name: username,

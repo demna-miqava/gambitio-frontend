@@ -36,6 +36,10 @@ export const useUpdateSettings = () => {
 
   return useMutation({
     mutationKey: MUTATION_KEY,
+    // One save at a time, in the order the changes were made: two requests
+    // in flight could reach the server, or answer, the other way round, and
+    // the older answer would then be what the page shows
+    scope: { id: "settings" },
     mutationFn: (settings: Partial<Settings>) => updateSettings(settings),
     onMutate: async (patch) => {
       await queryClient.cancelQueries({ queryKey: [QKEY_USER_SETTINGS] });

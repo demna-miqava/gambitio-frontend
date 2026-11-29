@@ -13,12 +13,19 @@ export const useClock = ({
   onTimeout,
   gameEnded = false,
   serverTimeLeft,
+  serverSync,
 }: {
   startingTime: number; // in seconds
   isActive: boolean;
   onTimeout?: () => void;
   gameEnded?: boolean;
   serverTimeLeft?: number; // Time from server in milliseconds
+  /**
+   * Changes with every update the server sends for this clock. The server
+   * can send the time it sent before (the increment made up for the move,
+   * say) after the clock ran on here: the number alone wouldn't put it back.
+   */
+  serverSync?: number;
 }) => {
   // `time` is what's on screen; timeRef counts down precisely. The clock
   // ticks ten times a second but re-renders only when the display changes
@@ -28,7 +35,9 @@ export const useClock = ({
   );
   const timeRef = useRef(time);
   const shownRef = useRef(time);
-  const lastTickRef = useRef<number>(Date.now());
+  // performance.now(): the device's clock being set (a time sync) mustn't
+  // look like time spent
+  const lastTickRef = useRef<number>(performance.now());
   const intervalRef = useRef<number | null>(null);
   const timeoutCalledRef = useRef(false);
 
@@ -52,9 +61,9 @@ export const useClock = ({
   useEffect(() => {
     if (serverTimeLeft !== undefined && serverTimeLeft !== null) {
       setTime(serverTimeLeft, true);
-      lastTickRef.current = Date.now();
+      lastTickRef.current = performance.now();
     }
-  }, [serverTimeLeft, setTime]);
+  }, [serverTimeLeft, serverSync, setTime]);
 
   // Handle timeout: once each time the clock reaches zero. Time it gets
   // back (an early flag the server didn't take, increment, added time, a
@@ -80,10 +89,10 @@ export const useClock = ({
       return;
     }
 
-    lastTickRef.current = Date.now();
+    lastTickRef.current = performance.now();
 
     intervalRef.current = setInterval(() => {
-      const now = Date.now();
+      const now = performance.now();
       const elapsed = now - lastTickRef.current;
       lastTickRef.current = now;
 

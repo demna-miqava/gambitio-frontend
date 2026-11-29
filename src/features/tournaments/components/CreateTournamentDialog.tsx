@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { getTournamentRoute } from "@/constants/routes";
 import { getApiErrorMessage } from "@/lib/utils";
 import { formatTimeControl } from "@/utils/timeControl";
+import { serverNow } from "@/utils/serverClock";
 import { useCreateTournament } from "../hooks/useTournaments";
 import {
   CLOCK_PRESETS,
@@ -88,8 +89,9 @@ export const CreateTournamentDialog = ({ open, onOpenChange }: CreateTournamentD
         time,
         increment,
         minutes: length,
-        // Counted from the moment of creating, not of opening the form
-        startsAt: new Date(Date.now() + startsIn * 60_000).toISOString(),
+        // Counted from the moment of creating, not of opening the form, and
+        // on the server's clock: it is the server that starts it
+        startsAt: new Date(serverNow() + startsIn * 60_000).toISOString(),
         rated,
       },
       {

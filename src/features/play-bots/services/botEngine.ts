@@ -46,6 +46,8 @@ export class BotEngine {
   private failers = new Set<(error: Error) => void>();
   private error: Error | null = null;
   private ready: Promise<void>;
+  /** The latest newGame, which a search waits for: the engine is told the position only once it's set up */
+  private setUp: Promise<void> | null = null;
 
   constructor() {
     this.worker = new Worker(DEFAULT_STOCKFISH_URL);
@@ -96,14 +98,20 @@ export class BotEngine {
     });
   }
 
-  async newGame(rating: number) {
-    await this.ready;
-    const { options } = getStrengthSettings(rating);
-    Object.entries(options).forEach(([name, value]) =>
-      this.send(`setoption name ${name} value ${value}`)
-    );
-    this.send("ucinewgame");
-    await this.waitFor("readyok", () => this.send("isready"));
+  newGame(rating: number): Promise<void> {
+    const setUp = (async () => {
+      await this.ready;
+      const { options } = getStrengthSettings(rating);
+      Object.entries(options).forEach(([name, value]) =>
+        this.send(`setoption name ${name} value ${value}`)
+      );
+      this.send("ucinewgame");
+      await this.waitFor("readyok", () => this.send("isready"));
+    })();
+    this.setUp = setUp;
+    // Whoever awaits it sees the failure; a failure before anyone does isn't unhandled
+    setUp.catch(() => undefined);
+    return setUp;
   }
 
   /**
@@ -123,7 +131,7 @@ export class BotEngine {
     rating: number,
     options: { moveTime?: number } = {}
   ): Promise<{ move: string | null; score: EngineScore | null }> {
-    await this.ready;
+    await (this.setUp ?? this.ready);
     const strength = getStrengthSettings(rating);
     const { depth } = strength;
     const moveTime = options.moveTime ?? strength.moveTime;

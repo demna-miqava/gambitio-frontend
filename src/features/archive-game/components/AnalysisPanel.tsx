@@ -8,6 +8,7 @@ import {
 } from "@/features/game/modes/GameModeContext";
 import { useChessBoardContext } from "@/features/game/contexts/ChessBoardContext";
 import { useFlipBoardKey } from "@/features/game/hooks/useFlipBoardKey";
+import { useMediaQuery } from "@/hooks/use-mobile";
 import { useArchiveGame } from "@/features/archive-game/contexts/ArchiveGameContext";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -169,6 +170,9 @@ export const AnalysisPanel = ({ onLoadAnotherPgn }: { onLoadAnotherPgn?: () => v
   useBestMoveArrow(currentNode.fen);
   const { flipBoard } = useChessBoardContext();
   useFlipBoardKey(flipBoard);
+  // Tailwind's lg. The review is drawn differently on each side of it: only
+  // the one on screen is mounted, not both with one hidden
+  const desktop = useMediaQuery("(min-width: 64rem)");
 
   return (
     <div className="flex w-full flex-col gap-3 lg:h-full lg:min-h-0 lg:gap-0 lg:overflow-hidden lg:rounded-2xl lg:bg-card">
@@ -176,7 +180,7 @@ export const AnalysisPanel = ({ onLoadAnotherPgn }: { onLoadAnotherPgn?: () => v
 
       {/* Desktop review: always visible above the moves. Renders nothing
           where no review is offered (e.g. the analysis board) */}
-      <GameReviewPanel className="hidden shrink-0 border-b border-border lg:order-2 lg:block" />
+      {desktop && <GameReviewPanel className="hidden shrink-0 border-b border-border lg:order-2 lg:block" />}
 
       <div className="order-1 space-y-2 lg:order-5 lg:shrink-0 lg:border-t lg:border-border lg:p-3">
         <GameModeMoveControls />
@@ -245,7 +249,7 @@ export const AnalysisPanel = ({ onLoadAnotherPgn }: { onLoadAnotherPgn?: () => v
       </div>
 
       {/* Phones: below the moves, as before */}
-      <GameReviewSection className="order-5 lg:hidden" />
+      {!desktop && <GameReviewSection className="order-5 lg:hidden" />}
 
       <MobileLineActions />
 

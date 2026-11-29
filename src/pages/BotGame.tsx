@@ -190,7 +190,7 @@ const BotGameView = ({ bot, color, startFen }: { bot: Bot; color: PlayerColor; s
     avatar: <BotAvatar rating={bot.rating} className="size-8 rounded-lg" />,
   };
   const botStatus = thinking ? (
-    <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label="Thinking" />
+    <Loader2 className="size-4 animate-spin text-muted-foreground" role="img" aria-label="Thinking" />
   ) : undefined;
   const playerRow = {
     name: username,

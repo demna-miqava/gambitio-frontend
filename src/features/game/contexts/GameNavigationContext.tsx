@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode }
 import { useChessBoardContext } from "./ChessBoardContext";
 import { Chess } from "chess.js";
 import { calculateLegalMoves } from "../utils/board-utils";
-import { fenAfter } from "../utils/moveHistory";
+import { fenAfter, lastMoveSquares } from "../utils/moveHistory";
 import { useMoveNavigation } from "../hooks/useMoveNavigation";
 
 interface GameNavigationContextValue {
@@ -64,6 +64,9 @@ export const GameNavigationProvider = ({
       const tempChess = new Chess(fenAfter(history, currentIndex));
       const shownMove = history[currentIndex - 1];
 
+      // A premove was made for the live position: it isn't played from
+      // behind an earlier one (cg.set keeps it)
+      cgRef.current.cancelPremove();
       // Update the board to show this historical position
       cgRef.current.set({
         fen: tempChess.fen(),
@@ -75,7 +78,7 @@ export const GameNavigationProvider = ({
         turnColor: tempChess.turn() === "w" ? "white" : "black",
         lastMove: shownMove ? [shownMove.from, shownMove.to] : undefined,
       });
-    } else if (wasViewingHistory && history.length > 0) {
+    } else if (wasViewingHistory) {
       // User navigated back to current position - restore the live board
       // state. Only then: at the live position whoever changes it (a move, a
       // resync, a lock) syncs the board itself. Redoing it on every move
@@ -84,7 +87,6 @@ export const GameNavigationProvider = ({
       // board under a premove's promotion picker.
       const playerColorCode = color === "white" ? "w" : "b";
       const isMyTurn = chessRef.current.turn() === playerColorCode;
-      const lastMove = history[history.length - 1];
       const canMove = isArchiveMode || !inputLocked;
 
       cgRef.current.set({
@@ -98,7 +100,7 @@ export const GameNavigationProvider = ({
         },
         check: chessRef.current.inCheck(),
         turnColor: chessRef.current.turn() === "w" ? "white" : "black",
-        lastMove: [lastMove.from, lastMove.to],
+        lastMove: lastMoveSquares(history),
       });
     }
   }, [

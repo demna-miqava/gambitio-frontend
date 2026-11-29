@@ -126,6 +126,7 @@ export const StudyLiveGamePanel = ({
             isActive={active}
             gameEnded={!game.inProgress}
             serverTimeLeft={timeLeft ?? undefined}
+            serverSync={game.clockSync}
           />
         </div>
       </div>

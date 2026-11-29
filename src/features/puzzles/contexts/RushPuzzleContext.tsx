@@ -20,6 +20,8 @@ import {
   rushRunReducer,
 } from "../utils/rushRun";
 
+const noop = () => {};
+
 /**
  * Puzzle Rush: a start gate, a 3-2-1 countdown, then three minutes to solve
  * as many puzzles as possible. A wrong move is a strike (marked on the board,
@@ -114,7 +116,8 @@ export const RushPuzzleProvider = ({ children }: { children: ReactNode }) => {
       isLoading: session.isLoading,
       onNextPuzzle: session.loadNextPuzzle,
       onRetry: session.onRetry,
-      onHint: session.onHint,
+      // No hints: one would show the move at no cost
+      onHint: noop,
       onShowSolution: session.onShowSolution,
       sessionStats: session.sessionStats,
       wrongMove: session.wrongMove,

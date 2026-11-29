@@ -20,8 +20,11 @@ export const useWakeLock = (active: boolean) => {
       wakeLock
         .request("screen")
         .then((lock) => {
-          if (cancelled) void lock.release().catch(() => {});
-          else sentinel = lock;
+          if (cancelled) return void lock.release().catch(() => {});
+          // An earlier request answered too (the page was hidden and shown
+          // again before it did): one lock is held, so one is let go
+          void sentinel?.release().catch(() => {});
+          sentinel = lock;
         })
         // Refused (battery saver, not allowed): the clock still works
         .catch(() => {});

@@ -7,11 +7,13 @@ import { cn } from "@/lib/utils";
 
 // A position from the Italian Game, for illustration
 const DEFAULT_FEN = "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R b KQkq - 0 5";
+// One array for every render: the board is built again whenever it changes
+const DEFAULT_LAST_MOVE: [string, string] = ["c2", "c3"];
 
 /** Non-interactive board used for illustration on marketing/auth pages. */
 export const DecorativeBoard = ({
   fen = DEFAULT_FEN,
-  lastMove = ["c2", "c3"],
+  lastMove = DEFAULT_LAST_MOVE,
   className,
 }: {
   fen?: string;

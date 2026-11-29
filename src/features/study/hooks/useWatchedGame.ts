@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import useWebSocket, { ReadyState } from "react-use-websocket";
 import { WS_BASE_URL } from "@/constants/apiConfig";
-import { RECONNECT_OPTIONS } from "@/constants/websocket";
+import { ON_MESSAGE_ONLY, RECONNECT_OPTIONS } from "@/constants/websocket";
 import { useAuthenticatedWebSocket, useSocketReauth } from "@/hooks/useAuthenticatedWebSocket";
 import { parseWebSocketMessage } from "@/features/game/utils/websocket-helpers";
 import type { GameWebSocketMessage } from "@/features/game/types/websocket-messages";
@@ -51,6 +51,7 @@ export const useWatchedGame = (gameId: number | null, onChange: () => void) => {
 
   const { sendMessage, readyState } = useWebSocket(getUrl ? connectUrl : null, {
     ...RECONNECT_OPTIONS,
+    ...ON_MESSAGE_ONLY,
     protocols,
     shouldReconnect: () => shouldReconnectToGame(gameRef.current, refusedRef.current),
     onOpen: () => {

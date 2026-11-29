@@ -25,7 +25,7 @@ const ScoreSheet = ({ sheet }: { sheet: string }) => {
   const digits = sheetDigits(sheet).slice(-SHEET_SHOWN);
   if (digits.length === 0) return <span className="text-muted-foreground">–</span>;
   return (
-    <span className="font-mono text-sm tracking-[0.2em]" aria-label={`Points per game: ${digits.map((d) => d.points).join(", ")}`}>
+    <span className="font-mono text-sm tracking-[0.2em]" role="img" aria-label={`Points per game: ${digits.map((d) => d.points).join(", ")}`}>
       {digits.map(({ points, onStreak }, index) => (
         <span
           key={index}
@@ -75,7 +75,7 @@ const Row = ({ line, isMe, avatarUrl }: { line: Standing; isMe: boolean; avatarU
       <td className="w-16 py-2.5 pr-3 text-right whitespace-nowrap sm:pr-4">
         <span className="inline-flex items-center justify-end gap-1">
           {line.streak >= STREAK_AFTER && (
-            <Flame className="size-3.5 text-primary" aria-label="On a streak: points count double" />
+            <Flame className="size-3.5 text-primary" role="img" aria-label="On a streak: points count double" />
           )}
           <span className="font-display-num text-lg text-foreground">{line.score}</span>
         </span>

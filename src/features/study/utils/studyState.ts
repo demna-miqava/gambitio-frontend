@@ -229,11 +229,11 @@ export function demotedBy(state: StudyState, id: string): string | null {
   return null;
 }
 
-export function nodeOf(state: StudyState, id: string): StudyNode | undefined {
+export function nodeOf(state: Pick<StudyState, "nodes">, id: string): StudyNode | undefined {
   return Object.hasOwn(state.nodes, id) ? state.nodes[id] : undefined;
 }
 
-export function rootOf(state: StudyState): StudyNode {
+export function rootOf(state: Pick<StudyState, "nodes">): StudyNode {
   return state.nodes[STUDY_ROOT_ID]!;
 }
 
@@ -285,8 +285,9 @@ export function studyMoveCount(state: StudyState): number {
 /**
  * The tree in the shape the analysis board's move list uses, so the same
  * components (move rows, variation lines) can render it. Node ids are kept.
+ * From the nodes alone: where the room is looking doesn't change the tree.
  */
-export function toAnalysisTree(state: StudyState): AnalysisNode {
+export function toAnalysisTree(state: Pick<StudyState, "nodes">): AnalysisNode {
   const convert = (node: StudyNode): AnalysisNode => ({
     id: node.id,
     fen: node.fen,

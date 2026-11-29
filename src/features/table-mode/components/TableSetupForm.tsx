@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
+import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
 import { Check, Loader2, Play, Search, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -193,13 +194,19 @@ export const TableSetupForm = ({ myId, myName, onStart }: TableSetupFormProps) =
         <legend className="mb-2 flex items-center gap-2 text-sm font-medium">
           <Timer className="size-4 text-muted-foreground" aria-hidden="true" /> Time control
         </legend>
-        <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Time control presets">
+        {/* One Tab stop; the arrow keys move through the presets. No value
+            when the typed time matches none of them */}
+        <RadioGroupPrimitive.Root
+          className="grid grid-cols-4 gap-2"
+          aria-label="Time control presets"
+          value={preset === -1 ? "" : String(preset)}
+        >
           {PRESETS.map((option, index) => (
-            <button
+            <RadioGroupPrimitive.Item
               key={index}
-              type="button"
-              role="radio"
-              aria-checked={preset === index}
+              value={String(index)}
+              // Not onValueChange: picking the checked preset again puts the
+              // clocks back to it (they may differ, with time odds)
               onClick={() => pick(index)}
               className={cn(
                 "h-11 rounded-xl text-sm font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -207,9 +214,9 @@ export const TableSetupForm = ({ myId, myName, onStart }: TableSetupFormProps) =
               )}
             >
               {option.minutes}+{option.increment}
-            </button>
+            </RadioGroupPrimitive.Item>
           ))}
-        </div>
+        </RadioGroupPrimitive.Root>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label htmlFor={ids.minutes}>Minutes</Label>

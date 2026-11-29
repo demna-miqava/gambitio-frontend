@@ -8,7 +8,7 @@ interface PuzzleActionButtonsProps {
   onNextPuzzle: () => void;
   onHint: () => void;
   onShowSolution: () => void;
-  /** Timed modes load the next puzzle themselves after a result */
+  /** Timed modes load the next puzzle themselves after a result, and give no hints */
   autoAdvance?: boolean;
 }
 
@@ -20,7 +20,7 @@ export const PuzzleActionButtons = ({
   onShowSolution,
   autoAdvance = false,
 }: PuzzleActionButtonsProps) => {
-  if (autoAdvance && status !== "solving") return null;
+  if (autoAdvance) return null;
 
   return (
     <div className="flex flex-col gap-2">

@@ -85,6 +85,20 @@ export const ProfileActions = ({ profile, liveGameId }: ProfileActionsProps) => 
     );
   }
 
+  if (status.kind === "error") {
+    return (
+      <>
+        <p role="alert" className="text-sm text-muted-foreground">
+          Couldn't check if you're friends.
+        </p>
+        <Button variant="outline" size="md" onClick={status.retry}>
+          Retry
+        </Button>
+        {more}
+      </>
+    );
+  }
+
   const watch = liveGameId !== undefined && (
     <Button asChild variant="outline" size="md">
       <Link to={getGameRoute(liveGameId)} aria-label={`Watch ${profile.username}'s game`}>

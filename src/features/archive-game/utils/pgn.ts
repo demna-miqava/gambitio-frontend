@@ -24,8 +24,29 @@ const HEADER_RE = /^[ \t]*\[(\w+)\s+"((?:[^"\\]|\\.)*)"\]\s*$/gm;
 // Comments, variation brackets, NAGs, results, move numbers, or a move token
 const TOKEN_RE = /\{[^}]*\}?|;[^\n]*|\(|\)|\$\d+|1-0|0-1|1\/2-1\/2|\*|\d+\.(?:\.\.)?|[^\s(){};]+/g;
 const MOVE_SUFFIX_RE = /[!?]+$/;
+// Comments (whole, so a header-like line inside one isn't taken for a
+// header), header lines (captured), and anything else that isn't blank
+const GAME_SCAN_RE = /\{[^}]*\}?|;[^\n]*|(^[ \t]*\[\w+\s+"(?:[^"\\]|\\.)*"\]\s*$)|[^\s{;]+/gm;
 
-export function parsePgn(pgn: string): ParsedPgn {
+/**
+ * The first game of a text with several (a database export): a header line
+ * after movetext begins the next one.
+ */
+function firstGame(pgn: string): string {
+  let movetext = false;
+  for (const match of pgn.matchAll(GAME_SCAN_RE)) {
+    if (match[1] !== undefined) {
+      if (movetext) return pgn.slice(0, match.index);
+    } else if (!/^[{;]/.test(match[0])) {
+      movetext = true;
+    }
+  }
+  return pgn;
+}
+
+/** Reads one game; of a text with several, the first. */
+export function parsePgn(text: string): ParsedPgn {
+  const pgn = firstGame(text);
   const headers: Record<string, string> = {};
   for (const match of pgn.matchAll(HEADER_RE)) {
     headers[match[1]!] = match[2]!.replace(/\\(.)/g, "$1");
@@ -48,8 +69,14 @@ export function parsePgn(pgn: string): ParsedPgn {
 
   for (const [token] of movetext.matchAll(TOKEN_RE)) {
     if (token.startsWith("{") || token.startsWith(";") || token.startsWith("$")) continue;
-    // Move numbers, also a black move's spaced out ("1. ... e5"), and results
-    if (/^\d+\.(\.\.)?$/.test(token) || token === "..." || /^(1-0|0-1|1\/2-1\/2|\*)$/.test(token)) continue;
+    // The result ends the game: what follows is the next one (inside a
+    // variation it's only that line's result)
+    if (/^(1-0|0-1|1\/2-1\/2|\*)$/.test(token)) {
+      if (stack.length === 0) break;
+      continue;
+    }
+    // Move numbers, also a black move's spaced out ("1. ... e5")
+    if (/^\d+\.(\.\.)?$/.test(token) || token === "...") continue;
 
     if (token === "(") {
       if (!last) throw new PgnParseError("Variation before any move");

@@ -8,6 +8,7 @@ import { useUser } from "@/hooks/useUser";
 import { getProfileFriendsRoute } from "@/constants/routes";
 import { SectionHeader } from "@/components/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
 import { useAvatarSrc } from "@/hooks/useAvatarSrc";
 import { useUserProfile } from "@/features/profile/hooks/useUserProfile";
 import { useFriendStatuses } from "../../status/useFriendStatuses";
@@ -19,7 +20,7 @@ const GRID_LIMIT = 20;
 const DEFAULT_SKELETON_COUNT = 5;
 
 const FriendsGrid = () => {
-  const { friends, pagination, isLoading } = useUserFriends({ defaultLimit: GRID_LIMIT });
+  const { friends, pagination, isLoading, isError, refetch } = useUserFriends({ defaultLimit: GRID_LIMIT });
   const userId = useProfileUserId();
   const { id: currentUserId } = useUser();
   const avatarSrc = useAvatarSrc();
@@ -60,6 +61,13 @@ const FriendsGrid = () => {
               <Skeleton className="size-10 rounded-full" />
             </div>
           ))}
+        </div>
+      ) : isError && friends.length === 0 ? (
+        <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+          Couldn't load the friends.
+          <Button size="sm" variant="outline" onClick={() => void refetch()}>
+            Retry
+          </Button>
         </div>
       ) : friends.length === 0 ? (
         <p className="text-sm text-muted-foreground">No friends yet.</p>

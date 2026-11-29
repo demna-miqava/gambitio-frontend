@@ -1,3 +1,4 @@
+import { isLaterId } from "@/features/game-chat/utils/chat";
 import type { SpectatorChatMessage } from "../types";
 
 /** Messages kept on screen; older ones drop off the top */
@@ -19,7 +20,8 @@ export const addMessage = (
  * The messages on screen after a sync (on connect, and on every reconnect):
  * the server's latest ones, with what was already here from before them
  * kept above, and anything that arrived after them below. A sync alone
- * would cut a busy chat back to the server's last page.
+ * would cut a busy chat back to the server's last page. Before and after go
+ * by id: two messages can carry the same time.
  */
 export const mergeHistory = (
   messages: SpectatorChatMessage[],
@@ -31,7 +33,11 @@ export const mergeHistory = (
   if (messages.length === 0) return history;
   const known = new Set(history.map((m) => m.id));
   const rest = messages.filter((m) => !known.has(m.id));
-  const next = [...rest.filter((m) => m.at < first.at), ...history, ...rest.filter((m) => m.at > last.at)];
+  const next = [
+    ...rest.filter((m) => isLaterId(first.id, m.id)),
+    ...history,
+    ...rest.filter((m) => isLaterId(m.id, last.id)),
+  ];
   return next.length > MAX_SHOWN_MESSAGES ? next.slice(next.length - MAX_SHOWN_MESSAGES) : next;
 };
 

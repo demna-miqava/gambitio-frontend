@@ -68,5 +68,6 @@ export const useUserFriends = ({
     hasPreviousPage: page > 1,
     isLoading: query.isPending,
     isError: query.isError,
+    refetch: query.refetch,
   };
 };

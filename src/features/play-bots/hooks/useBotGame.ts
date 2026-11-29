@@ -228,8 +228,10 @@ export const useBotGame = (bot: Bot, playerColor: PlayerColor, startFen?: string
       created
         .newGame(bot.rating)
         .then(() => {
-          // The bot moves first when it's its turn (Black, or a set-up position)
-          if (chessRef.current.turn() !== playerCode) void playEngineMove();
+          // The bot moves first when it's its turn (Black, or a set-up
+          // position), unless the player has moved meanwhile: that move
+          // started the bot's search itself
+          if (chessRef.current.turn() !== playerCode && searchIdRef.current === 0) void playEngineMove();
         })
         .catch(() => {
           // Not for an engine destroyed meanwhile (unmount)

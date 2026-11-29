@@ -23,8 +23,10 @@ import { SegmentedRadioGroup } from "@/components/SegmentedRadioGroup";
 import { useUserProfile } from "@/features/profile/hooks/useUserProfile";
 
 const ProfileFriends = () => {
-  const { friends, page, setPage, pagination, search, isLoading, limit } =
+  const { friends, page, setPage, pagination, search, isLoading, isError, refetch, limit } =
     useUserFriends({});
+  // Nothing to show and the request failed: not the same as having no friends
+  const friendsFailed = isError && friends.length === 0;
   // The profile already knows the friend count: size the loading rows (and
   // the count in the heading) by it so the list doesn't jump when it loads
   const { profile } = useUserProfile();
@@ -134,6 +136,20 @@ const ProfileFriends = () => {
                   : "None of your friends are online right now"
               }
             />
+          ) : friendsFailed ? (
+            <div className="space-y-4">
+              <FriendsSearch />
+              <EmptyState
+                icon={WifiOff}
+                title="Couldn't load the friends"
+                description="Check your connection and try again."
+                action={
+                  <Button size="lg" variant="outline" onClick={() => void refetch()}>
+                    Try again
+                  </Button>
+                }
+              />
+            </div>
           ) : (
             <FriendsPaginatedList
               {...actions}

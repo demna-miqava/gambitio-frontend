@@ -8,12 +8,15 @@ const Clock = ({
   onTimeout,
   gameEnded = false,
   serverTimeLeft,
+  serverSync,
 }: {
   startingTime: number;
   isActive: boolean;
   onTimeout?: () => void;
   gameEnded?: boolean;
   serverTimeLeft?: number; // Time from server in milliseconds
+  /** Changes with every server update of this clock (see useClock) */
+  serverSync?: number;
 }) => {
   const { time, isLowTime } = useClock({
     startingTime,
@@ -21,6 +24,7 @@ const Clock = ({
     onTimeout,
     gameEnded,
     serverTimeLeft,
+    serverSync,
   });
 
   return (

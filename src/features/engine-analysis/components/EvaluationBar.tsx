@@ -32,24 +32,27 @@ export const EvaluationBar = ({ bottom = "white" }: { bottom?: PlayerColor }) =>
   const bestLine: EvaluationLine | undefined = analysis.lines[0];
   const { isAnalyzing, fen } = analysis;
 
-  // What the bar shows. It only moves for results deep enough to trust
-  // (the first few depths swing wildly), and it holds its value while a new
-  // position is being analysed instead of dropping back to the middle.
-  const [shown, setShown] = useState<EvaluationLine | GameResult | null>(null);
+  // What the bar shows, and the position it's for. It only moves for results
+  // deep enough to trust (the first few depths swing wildly), and it holds
+  // its value while a new position is being analysed instead of dropping
+  // back to the middle.
+  const [held, setHeld] = useState<{ value: EvaluationLine | GameResult; fen: string } | null>(null);
   useEffect(() => {
     if (!bestLine) {
       // An analysed position without lines: a finished game
       const over = isAnalyzing ? null : finishedResult(fen);
-      if (over) setShown(over);
+      if (over) setHeld({ value: over, fen });
       return;
     }
     if (bestLine.depth >= EVAL_BAR.minDepth || bestLine.mate !== undefined) {
-      setShown(bestLine);
+      setHeld({ value: bestLine, fen });
     } else {
-      // Nothing shown yet: better a rough value than an empty bar
-      setShown((current) => current ?? bestLine);
+      // Nothing shown yet for this position: better a rough value than an
+      // empty bar, or another position's
+      setHeld((current) => (current?.fen === fen ? current : { value: bestLine, fen }));
     }
   }, [bestLine, isAnalyzing, fen]);
+  const shown = held?.value;
 
   if (shown && "result" in shown) {
     const label = shown.result === 1 ? "1-0" : shown.result === -1 ? "0-1" : "½-½";

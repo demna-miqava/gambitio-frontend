@@ -254,20 +254,28 @@ export const tableGameReducer = (state: TableGameState, action: TableAction): Ta
     case "takeback": {
       if (state.status !== "paused" || state.setup.clockOnly || state.moves.length === 0) return state;
       const side = other(state.turn);
+      // The increment that move earned goes back. Unless the clock has no
+      // more than that left (an earlier move of theirs was taken back
+      // already, and the time since spent): it then stays as it is, since
+      // a clock at zero would lose on time the moment play goes on
+      const withoutIncrement = state.remaining[side] - state.setup.increment * 1000;
       return {
         ...state,
         moves: state.moves.slice(0, -1),
         turns: state.turns - 1,
         turn: side,
-        // The increment that move earned goes back
-        remaining: { ...state.remaining, [side]: Math.max(0, state.remaining[side] - state.setup.increment * 1000) },
+        remaining: { ...state.remaining, [side]: withoutIncrement > 0 ? withoutIncrement : state.remaining[side] },
         drawOffer: null,
       };
     }
 
     case "resign":
       if (state.status === "over" || state.status === "ready") return state;
-      return end(state, { result: winFor(other(action.side)), endReason: "resignation" }, action.now);
+      // A flag that fell before the last tick saw it comes first
+      return (
+        flagged(state, action.now) ??
+        end(state, { result: winFor(other(action.side)), endReason: "resignation" }, action.now)
+      );
 
     case "offer_draw":
       if (state.status === "over" || state.status === "ready" || state.drawOffer) return state;
@@ -279,7 +287,7 @@ export const tableGameReducer = (state: TableGameState, action: TableAction): Ta
     case "answer_draw": {
       if (state.drawOffer === null || state.drawOffer === action.side || state.status === "over") return state;
       if (!action.accept) return { ...state, drawOffer: null };
-      return end(state, { result: "draw", endReason: "draw_agreement" }, action.now);
+      return flagged(state, action.now) ?? end(state, { result: "draw", endReason: "draw_agreement" }, action.now);
     }
   }
 };

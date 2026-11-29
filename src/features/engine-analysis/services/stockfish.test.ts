@@ -15,6 +15,7 @@ class FakeStockfishWorker {
   received: string[] = [];
   /** When false, "go" gets no answer (a search that's still running) */
   answerSearches = true;
+  terminated = false;
 
   constructor() {
     FakeStockfishWorker.last = this;
@@ -22,6 +23,7 @@ class FakeStockfishWorker {
 
   private emit(lines: string[]) {
     setTimeout(() => {
+      if (this.terminated) return;
       for (const line of lines) this.onmessage?.({ data: line });
     }, 0);
   }
@@ -33,7 +35,9 @@ class FakeStockfishWorker {
     else if (message.startsWith("go") && this.answerSearches) this.emit(searchOutput);
   }
 
-  terminate() {}
+  terminate() {
+    this.terminated = true;
+  }
 }
 
 afterEach(() => {
@@ -81,8 +85,9 @@ describe("StockfishService.analyzeMultiPv", () => {
 describe("StockfishService failures and superseded searches", () => {
   const tick = () => new Promise((r) => setTimeout(r, 5));
 
-  test("a worker crash after start-up fails the running search and every later one", async () => {
+  test("a worker crash after start-up fails the running search, and the next one starts a new worker", async () => {
     vi.stubGlobal("Worker", FakeStockfishWorker);
+    searchOutput = ["info depth 10 multipv 1 score cp 20 pv e2e4", "bestmove e2e4"];
     const engine = new StockfishService();
     await engine.init({ depth: 18, moveTime: 2000 });
     const worker = FakeStockfishWorker.last!;
@@ -94,8 +99,28 @@ describe("StockfishService failures and superseded searches", () => {
     worker.onerror?.({ message: "wasm out of memory" });
 
     await expect(running).rejects.toThrow("wasm out of memory");
-    await expect(queued).rejects.toThrow("wasm out of memory");
-    await expect(engine.analyzeMultiPv(START, 1)).rejects.toThrow("wasm out of memory");
+    expect((await queued).depth).toBe(10);
+    const restarted = FakeStockfishWorker.last!;
+    expect(restarted).not.toBe(worker);
+    expect(worker.terminated).toBe(true);
+    expect(restarted.received).toContain(`position fen ${AFTER_E4}`);
+
+    expect((await engine.analyzeMultiPv(START, 1)).depth).toBe(10);
+    expect(FakeStockfishWorker.last).toBe(restarted);
+    engine.destroy();
+  });
+
+  test("a worker that crashed while starting can be started again", async () => {
+    vi.stubGlobal("Worker", FakeStockfishWorker);
+    const engine = new StockfishService();
+    const starting = engine.init({ depth: 18, moveTime: 2000 });
+    const worker = FakeStockfishWorker.last!;
+    worker.onerror?.({ message: "failed to load" });
+    await expect(starting).rejects.toThrow("failed to load");
+    expect(worker.terminated).toBe(true);
+
+    await engine.init();
+    expect(FakeStockfishWorker.last).not.toBe(worker);
     engine.destroy();
   });
 

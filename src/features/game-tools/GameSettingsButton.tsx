@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { SettingSwitch } from "@/features/settings/components/SettingSwitch";
+import { useSettings } from "@/features/settings/SettingsContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 
@@ -19,73 +20,84 @@ const Group = ({ title, children }: { title: string; children: ReactNode }) => (
  * same account settings as on the Settings page and save as they're flipped;
  * the board follows at once.
  */
-const QuickSettings = ({ withFocusMode }: { withFocusMode: boolean }) => (
-  <div className="space-y-4">
-    <Group title="Board">
-      <SettingSwitch compact name="soundsEnabled" label="Sounds" description="Play sounds for moves and game events" />
-      <SettingSwitch
-        compact
-        name="showLegalMovesEnabled"
-        label="Show legal moves"
-        description="Mark the squares a selected piece can move to"
-      />
-      <SettingSwitch
-        compact
-        name="moveHighlightEnabled"
-        label="Highlight last move"
-        description="Highlight the last move played on the board"
-      />
-      <SettingSwitch
-        compact
-        name="boardCoordinatesEnabled"
-        label="Coordinates"
-        description="Show a to h and 1 to 8 along the edges of the board"
-      />
-    </Group>
-    <Group title="Moves">
-      <SettingSwitch
-        compact
-        name="premovesEnabled"
-        label="Premoves"
-        description="Make moves while waiting for your opponent"
-      />
-      <SettingSwitch
-        compact
-        name="autoPromoteToQueenEnabled"
-        label="Always promote to queen"
-        description="Promote pawns to a queen without asking"
-      />
-      <SettingSwitch
-        compact
-        name="confirmDrawResignationEnabled"
-        label="Confirm resign and draw"
-        description="Ask before resigning or offering a draw"
-      />
-    </Group>
-    <Group title="Display">
-      {withFocusMode && (
+const QuickSettings = ({ withFocusMode }: { withFocusMode: boolean }) => {
+  const { loadFailed, retryLoad } = useSettings();
+  return (
+    <div className="space-y-4">
+      {loadFailed && (
+        <div role="alert" className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+          Couldn't load your settings.
+          <Button type="button" variant="outline" size="sm" onClick={retryLoad}>
+            Retry
+          </Button>
+        </div>
+      )}
+      <Group title="Board">
+        <SettingSwitch compact name="soundsEnabled" label="Sounds" description="Play sounds for moves and game events" />
         <SettingSwitch
           compact
-          name="focusModeEnabled"
-          label="Focus mode"
-          description="During a game, show only the board, the clocks and the game actions"
+          name="showLegalMovesEnabled"
+          label="Show legal moves"
+          description="Mark the squares a selected piece can move to"
         />
-      )}
-      <SettingSwitch
-        compact
-        name="showRatingsDuringGameEnabled"
-        label="Ratings"
-        description="Show player ratings next to names while you play"
-      />
-      <SettingSwitch
-        compact
-        name="pieceIconNotationEnabled"
-        label="Piece icons in moves"
-        description="Use piece symbols instead of letters in move lists"
-      />
-    </Group>
-  </div>
-);
+        <SettingSwitch
+          compact
+          name="moveHighlightEnabled"
+          label="Highlight last move"
+          description="Highlight the last move played on the board"
+        />
+        <SettingSwitch
+          compact
+          name="boardCoordinatesEnabled"
+          label="Coordinates"
+          description="Show a to h and 1 to 8 along the edges of the board"
+        />
+      </Group>
+      <Group title="Moves">
+        <SettingSwitch
+          compact
+          name="premovesEnabled"
+          label="Premoves"
+          description="Make moves while waiting for your opponent"
+        />
+        <SettingSwitch
+          compact
+          name="autoPromoteToQueenEnabled"
+          label="Always promote to queen"
+          description="Promote pawns to a queen without asking"
+        />
+        <SettingSwitch
+          compact
+          name="confirmDrawResignationEnabled"
+          label="Confirm resign and draw"
+          description="Ask before resigning or offering a draw"
+        />
+      </Group>
+      <Group title="Display">
+        {withFocusMode && (
+          <SettingSwitch
+            compact
+            name="focusModeEnabled"
+            label="Focus mode"
+            description="During a game, show only the board, the clocks and the game actions"
+          />
+        )}
+        <SettingSwitch
+          compact
+          name="showRatingsDuringGameEnabled"
+          label="Ratings"
+          description="Show player ratings next to names while you play"
+        />
+        <SettingSwitch
+          compact
+          name="pieceIconNotationEnabled"
+          label="Piece icons in moves"
+          description="Use piece symbols instead of letters in move lists"
+        />
+      </Group>
+    </div>
+  );
+};
 
 interface GameSettingsButtonProps {
   /** Offer focus mode too (live games; it does nothing elsewhere) */

@@ -11,6 +11,8 @@ import { useAdvanceAfterWrongMove } from "../hooks/useAdvanceAfterWrongMove";
 import { PUZZLE_CONFIG } from "../constants/puzzle.constants";
 import { PuzzleContext, type PuzzleContextType } from "./PuzzleContext";
 
+const noop = () => {};
+
 export const SurvivalPuzzleProvider = ({
   children,
 }: {
@@ -62,7 +64,8 @@ export const SurvivalPuzzleProvider = ({
       isLoading: session.isLoading,
       onNextPuzzle: session.loadNextPuzzle,
       onRetry: session.onRetry,
-      onHint: session.onHint,
+      // No hints: one would show the move at no cost
+      onHint: noop,
       onShowSolution: session.onShowSolution,
       sessionStats: session.sessionStats,
       wrongMove: session.wrongMove,

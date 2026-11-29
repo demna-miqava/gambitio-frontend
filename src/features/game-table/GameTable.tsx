@@ -1,6 +1,6 @@
 import { useMemo, type ComponentProps } from "react";
 import { Link } from "react-router-dom";
-import { SearchX, Swords } from "lucide-react";
+import { AlertCircle, SearchX, Swords } from "lucide-react";
 import { createColumns } from "./Columns";
 import { useUserGames } from "./hooks/useUserGames";
 import { DataTable } from "./DataTable";
@@ -61,6 +61,8 @@ export const GameTable = ({
     games,
     data,
     isPending,
+    isError,
+    refetch,
     isPlaceholderData,
     page,
     setPage,
@@ -108,7 +110,23 @@ export const GameTable = ({
       }
     />
   );
-  const emptyState = filtered ? filteredEmptyState : (
+  // A list that couldn't be loaded isn't an empty one
+  const errorState = (
+    <div role="alert">
+      <EmptyState
+        variant="plain"
+        icon={AlertCircle}
+        title="Couldn't load the games"
+        description="Check your connection and try again."
+        action={
+          <Button size="lg" variant="outline" className="md:h-8 md:gap-1.5 md:px-3" onClick={() => void refetch()}>
+            Try again
+          </Button>
+        }
+      />
+    </div>
+  );
+  const emptyState = isError ? errorState : filtered ? filteredEmptyState : (
     <EmptyState
       variant="plain"
       icon={Swords}

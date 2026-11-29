@@ -18,7 +18,8 @@ export const StudyMovesList = ({
   state: StudyState;
   onGoTo: (nodeId: string) => void;
 }) => {
-  const root = useMemo(() => toAnalysisTree(state), [state]);
+  const { nodes } = state;
+  const root = useMemo(() => toAnalysisTree({ nodes }), [nodes]);
   const rows = useMemo(() => buildMoveRows(root), [root]);
   const activeId = state.cursor;
 

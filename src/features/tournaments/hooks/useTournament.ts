@@ -13,6 +13,7 @@ import {
 import { getGameRoute } from "@/constants/routes";
 import { ON_MESSAGE_ONLY, RECONNECT_OPTIONS } from "@/constants/websocket";
 import { useAuthenticatedWebSocket, useSocketReauth } from "@/hooks/useAuthenticatedWebSocket";
+import { useUser } from "@/hooks/useUser";
 import { parseWebSocketMessage } from "@/features/game/utils/websocket-helpers";
 import { getApiErrorMessage } from "@/lib/utils";
 import {
@@ -60,6 +61,7 @@ const isMissing = (error: unknown) =>
 export const useTournament = (tournamentId: number | null) => {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { id: viewerId } = useUser();
   const queryKey = [QKEY_TOURNAMENT, tournamentId];
   const query = useQuery<TournamentState>({
     queryKey,
@@ -86,20 +88,31 @@ export const useTournament = (tournamentId: number | null) => {
 
   // The viewer's own line, for when they are below the lines the socket
   // sends: fetched by itself (the message has the rest of the lobby), at
-  // once or within a while (see OWN_LINE_EVERY_MS)
-  const ownLine = useRef<{ at: number; timer: ReturnType<typeof setTimeout> | null }>({ at: 0, timer: null });
+  // once or within a while (see OWN_LINE_EVERY_MS). `asked` counts what has
+  // overtaken an answer still on its way: a later ask, a message that had
+  // the line or the viewer's game itself, or leaving the lobby. Such an
+  // answer is dropped, or it would put an older line (or a game that has
+  // since ended or started) back
+  const ownLine = useRef<{ at: number; timer: ReturnType<typeof setTimeout> | null; asked: number }>({
+    at: 0,
+    timer: null,
+    asked: 0,
+  });
   const fetchOwnLine = useCallback(() => {
     if (tournamentId === null) return;
     const own = ownLine.current;
     if (own.timer !== null) clearTimeout(own.timer);
     own.timer = null;
     own.at = Date.now();
+    const asked = ++own.asked;
     getTournamentMine(tournamentId).then(
-      ({ me, myGameId }) =>
+      ({ me, myGameId }) => {
+        if (asked !== own.asked) return;
         queryClient.setQueryData<TournamentState>(
           [QKEY_TOURNAMENT, tournamentId],
           (state) => state && { ...state, me, myGameId }
-        ),
+        );
+      },
       // The next change asks again
       () => {}
     );
@@ -119,6 +132,7 @@ export const useTournament = (tournamentId: number | null) => {
       if (own.timer !== null) clearTimeout(own.timer);
       own.timer = null;
       own.at = 0;
+      own.asked++;
     };
   }, [tournamentId]);
 
@@ -140,9 +154,14 @@ export const useTournament = (tournamentId: number | null) => {
       const key = [QKEY_TOURNAMENT, tournamentId];
       const { state, stale, ownLine: own, pairedGameId } = applyTournamentMessage(
         queryClient.getQueryData<TournamentState>(key),
-        message
+        message,
+        viewerId
       );
       if (state) queryClient.setQueryData(key, state);
+      // The message had the viewer's line or game: newer than an answer on its way
+      if (message.type === "state" || pairedGameId !== undefined || (message.type === "standings" && !own)) {
+        ownLine.current.asked++;
+      }
       if (message.type === "pairings") {
         const route = pairedGameId !== undefined ? getGameRoute(pairedGameId) : null;
         // Already there when "match_created" arrived first

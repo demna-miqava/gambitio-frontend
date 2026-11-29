@@ -31,6 +31,7 @@ const CurrentGameBoard = () => {
     sendMessage,
     whiteTimeLeft,
     blackTimeLeft,
+    clockSync,
     pendingPromotion,
     handlePromotionSelect,
     cancelPromotion,
@@ -40,7 +41,7 @@ const CurrentGameBoard = () => {
   const timeoutSentRef = useRef(false);
   // The opponent away from the board (their connection to the game closed
   // and stayed closed): said beside their name, with the avatar stepped back
-  const opponentAway = usePlayerConnections().statusOf(opponent.id).away;
+  const opponentAway = usePlayerConnections({ countdown: false }).statusOf(opponent.id).away;
   const shownLine = useShownLine();
   const { settings } = useSettings();
 
@@ -96,7 +97,7 @@ const CurrentGameBoard = () => {
   }, [sendMessage]);
   useEffect(() => {
     timeoutSentRef.current = false;
-  }, [whiteTimeLeft, blackTimeLeft]);
+  }, [whiteTimeLeft, blackTimeLeft, clockSync]);
 
   // Clocks keep running while disconnected, like the server's do. The server
   // flags a timeout on its own and resyncs both clocks on reconnect.
@@ -162,6 +163,7 @@ const CurrentGameBoard = () => {
         onTimeout={opponentClockActive ? handleTimeout : undefined}
         gameEnded={gameEnded}
         serverTimeLeft={color === "white" ? blackTimeLeft : whiteTimeLeft}
+        serverSync={clockSync[opponentColor]}
       />
     </div>
   );
@@ -183,6 +185,7 @@ const CurrentGameBoard = () => {
         onTimeout={playerClockActive ? handleTimeout : undefined}
         gameEnded={gameEnded}
         serverTimeLeft={color === "white" ? whiteTimeLeft : blackTimeLeft}
+        serverSync={clockSync[color]}
       />
     </div>
   );
