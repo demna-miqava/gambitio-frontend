@@ -22,7 +22,8 @@ interface PlayerDisplayProps {
 /**
  * A player's strip above or below the board: avatar, the name with the
  * rating beside it (muted), the captured pieces under them, and the clock
- * at the right. 48px tall on phones, 52px from 640px.
+ * at the right. 48px tall on phones, 52px from 640px. The live game's phone
+ * layout restyles it through the player-strip classes (index.css).
  */
 export const PlayerDisplay = ({
   name,
@@ -39,9 +40,9 @@ export const PlayerDisplay = ({
   const showNewRating = Boolean(newRating && newRating !== startingRating);
 
   return (
-    <div className="flex h-12 items-center gap-3 px-3 sm:h-[52px] sm:px-0">
+    <div className="player-strip flex h-12 items-center gap-3 px-3 sm:h-[52px] sm:px-0">
       {avatar}
-      <div className="min-w-0 flex-1 leading-[1.3]">
+      <div className="player-strip-text min-w-0 flex-1 leading-[1.3]">
         <p className="flex min-w-0 items-baseline gap-2">
           <span className="truncate text-[15px] font-semibold text-foreground">{nameSlot ?? name}</span>
           {showNewRating ? (
@@ -79,7 +80,9 @@ export const PlayerDisplay = ({
         </p>
         {/* On a page that counts material the line is always there, so the
             name doesn't jump when the first piece is taken */}
-        {material !== undefined && <div className="flex h-5 min-w-0 items-center">{material}</div>}
+        {material !== undefined && (
+          <div className="player-strip-material flex h-5 min-w-0 items-center">{material}</div>
+        )}
       </div>
       {clock}
     </div>

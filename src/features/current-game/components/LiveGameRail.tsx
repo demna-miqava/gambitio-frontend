@@ -218,7 +218,7 @@ export const LiveGameRail = () => {
       {!focus.active && (
         <div
           className={cn(
-            "px-3 py-2 max-md:order-2 max-md:flex max-md:h-10 max-md:shrink-0 max-md:items-center max-md:px-2 max-md:py-0 max-md:[&_p]:px-2 max-md:[&_p]:py-0 max-md:[&_p]:text-left",
+            "live-moves px-3 py-2 max-md:order-2 max-md:flex max-md:h-10 max-md:shrink-0 max-md:items-center max-md:px-2 max-md:py-0 max-md:[&_p]:px-2 max-md:[&_p]:py-0 max-md:[&_p]:text-left",
             sideBySide && "min-h-0 flex-1"
           )}
         >
