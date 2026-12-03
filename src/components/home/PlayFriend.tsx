@@ -1,23 +1,16 @@
-import { useState, type FormEvent } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { HOME_FRIENDS_LIMIT } from "./constants";
+import { FindFirstFriend } from "./FindFirstFriend";
 import { Link } from "react-router-dom";
 import { SlidersHorizontal, Swords, UserRound, UserRoundPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { UserAvatar } from "@/components/UserAvatar";
 import { getGameRoute, getProfileFriendsRoute, getProfileRoute } from "@/constants/routes";
 import { FIND_PLAYER_STATE } from "@/features/friends/list/findPlayer";
 import { PlayerPopover } from "@/features/profile/components/PlayerPopover";
-import { sendFriendRequest } from "@/services/friends";
-import { searchPlayers } from "@/services/user";
-import { QKEY_PENDING_FRIEND_REQUESTS, QKEY_SUGGESTED_FRIENDS } from "@/constants/queryKeys";
-import { cn, getApiErrorMessage } from "@/lib/utils";
-
-/** The typed username isn't anyone's: said as is, unlike a failed request */
-class NoSuchPlayer extends Error {}
+import { cn } from "@/lib/utils";
 import { useUser } from "@/hooks/useUser";
 import type { FriendOpponent } from "@/types";
 import { useFriendOpponents } from "@/features/friends/opponents/useFriendOpponents";
@@ -171,73 +164,6 @@ const WaitingElsewhere = ({ shown }: { shown: readonly FriendOpponent[] }) => {
 };
 
 /**
- * No friends yet: what the panel is for, and a field to add someone by their
- * username without leaving Home. The answer shows under the field.
- */
-const AddFirstFriend = () => {
-  const [username, setUsername] = useState("");
-  const queryClient = useQueryClient();
-  const { id: userId } = useUser();
-  const request = useMutation({
-    mutationFn: async (name: string) => {
-      // The player search puts the name typed first when someone has it,
-      // however many other names contain it
-      const players = await searchPlayers(name);
-      const player = players.find((found) => found.username.toLowerCase() === name.toLowerCase());
-      if (!player) throw new NoSuchPlayer(`There is no player called ${name}. Check the spelling.`);
-      await sendFriendRequest({ receiverId: player.id });
-      return player.username;
-    },
-    onSuccess: () => {
-      setUsername("");
-      // As after any friend request: the lists that show it are out of date
-      void queryClient.invalidateQueries({ queryKey: [QKEY_SUGGESTED_FRIENDS] });
-      void queryClient.invalidateQueries({ queryKey: [QKEY_PENDING_FRIEND_REQUESTS, userId] });
-    },
-  });
-  const name = username.trim();
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (name) request.mutate(name);
-  };
-
-  return (
-    <div className="grid content-start gap-2 pt-2 pb-4 text-sm text-muted-foreground">
-      <p className="text-[15px] font-semibold text-foreground">No friends added yet</p>
-      <p>Add someone by their username. Once they accept, you can challenge each other from here.</p>
-      <form onSubmit={submit} className="mt-2 flex gap-2">
-        <Input
-          value={username}
-          onChange={(event) => {
-            setUsername(event.target.value);
-            if (!request.isIdle) request.reset();
-          }}
-          aria-label="Username"
-          placeholder="Username"
-          autoComplete="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          className="min-w-0 flex-1 max-sm:h-11"
-        />
-        <Button type="submit" disabled={!name || request.isPending} className="max-sm:h-11">
-          Add friend
-        </Button>
-      </form>
-      <p className="min-h-[1.4em] font-semibold text-foreground" aria-live="polite">
-        {request.isSuccess
-          ? `Request sent to ${request.data}.`
-          : request.isError
-            ? request.error instanceof NoSuchPlayer
-              ? request.error.message
-              : getApiErrorMessage(request.error, "The request was not sent. Try again.")
-            : ""}
-      </p>
-    </div>
-  );
-};
-
-/**
  * The friends you're most likely to play, in a panel on Home: the ones
  * online now, then the ones you played last. As tall as the New game panel
  * beside it; the list takes the room and the footer stays at the bottom.
@@ -278,7 +204,7 @@ export const PlayFriend = () => {
         ) : isError ? (
           <p className="py-3 text-sm text-muted-foreground">Couldn't load your friends.</p>
         ) : friends.length === 0 ? (
-          <AddFirstFriend />
+          <FindFirstFriend />
         ) : (
           <>
             <ul className="flex-1">
