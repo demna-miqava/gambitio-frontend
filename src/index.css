@@ -990,7 +990,13 @@
     gap: 0;
     /* Edge to edge and flush with the top bar: out of <main>'s padding */
     margin: -1.25rem -1rem;
+    /* As tall as the screen is now (dvh), so the action bar meets its
+       bottom edge: 100svh is the height with Safari's toolbars showing, and
+       left a gap under the bar once they collapse or float over the page.
+       The board still sizes by svh (--board-spare), so it doesn't jump as
+       they move; the room they free goes above the bar (its auto margin) */
     min-height: calc(100svh - var(--app-top-bar-height, 0px));
+    min-height: calc(100dvh - var(--app-top-bar-height, 0px));
     --board-chrome: 0px;
     /* The two player strips, the move strip and the action bar */
     --board-rows: calc(6rem + 2.5rem + 3.3125rem + env(safe-area-inset-bottom, 0px));
