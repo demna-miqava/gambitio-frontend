@@ -34,13 +34,33 @@ const NOTIFICATIONS_RECONNECT_CAP_MS = 30_000;
  * The notifications socket (challenges, friend requests, game starts) never
  * gives up: it keeps retrying every ~30s at most, and reconnects at once when
  * the browser comes back online or the tab is shown again (see
- * useNotificationWebSocket).
+ * useNotificationWebSocket). The one time it lets go by itself is in a tab
+ * left hidden (NOTIFICATIONS_HIDDEN_CLOSE_MS).
  */
 export const NOTIFICATIONS_RECONNECT_OPTIONS = {
   shouldReconnect: () => true,
   reconnectAttempts: Number.POSITIVE_INFINITY,
   reconnectInterval: (attempt: number) => backoffDelay(attempt, NOTIFICATIONS_RECONNECT_CAP_MS),
 };
+
+/**
+ * A tab hidden for this long lets go of its notifications socket, and takes
+ * it up again when shown. Open sockets are what keep the backend's container
+ * awake (and billed), so a tab forgotten in the background would hold it up
+ * for days. The price: from then on the player counts as offline, so friends
+ * don't see them as online and can't challenge them until they come back.
+ */
+export const NOTIFICATIONS_HIDDEN_CLOSE_MS = 5 * 60_000;
+
+/**
+ * Sent with the notifications socket's address (?v=). The backend's Worker
+ * refuses sockets from builds below its MIN_NOTIFICATIONS_CLIENT
+ * (worker/clientVersion.ts), which is how a tab still running an old build
+ * is kept from holding the container awake after a release. Raise both
+ * together when this socket's behaviour changes in a way old tabs must not
+ * keep. 2: a hidden tab lets go of the socket.
+ */
+export const NOTIFICATIONS_CLIENT_VERSION = 2;
 
 /**
  * For a socket whose frames are all handled in onMessage: react-use-websocket

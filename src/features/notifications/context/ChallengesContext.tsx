@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode, useMemo } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode, useMemo } from "react";
 import type { OpeningSummary } from "@/features/openings/startingOpenings";
 import { useNotificationWebSocket } from "../hooks/useNotificationWebSocket";
 import {
@@ -33,8 +33,12 @@ const ChallengesContext = createContext<ChallengesContextType | undefined>(
 );
 
 export const ChallengesProvider = ({ children }: { children: ReactNode }) => {
+  // A challenge we sent is withdrawn once we are offline, so while one is
+  // waiting the socket stays open even in a tab hidden for long
+  const [awaitingAnswer, setAwaitingAnswer] = useState(false);
+
   // Manage WebSocket connection
-  const { sendMessage, readyState } = useNotificationWebSocket();
+  const { sendMessage, readyState } = useNotificationWebSocket({ keepOpen: awaitingAnswer });
 
   // Manage challenge actions (send, cancel, accept, decline)
   const {
@@ -48,6 +52,7 @@ export const ChallengesProvider = ({ children }: { children: ReactNode }) => {
     removeChallenge,
     lastSentTypeRef,
   } = useManageChallenge(sendMessage, readyState);
+  useEffect(() => setAwaitingAnswer(outgoingChallenge !== null), [outgoingChallenge]);
 
   // Series resigned between games (the score and the other player's toast)
   useSeriesUpdates();

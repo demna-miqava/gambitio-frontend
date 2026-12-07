@@ -6,7 +6,13 @@ import { useUser } from "@/hooks/useUser";
 import { useAuthenticatedWebSocket, useSocketReauth } from "@/hooks/useAuthenticatedWebSocket";
 import { parseWebSocketMessage } from "@/features/game/utils/websocket-helpers";
 import { notificationMessages } from "@/services/websocketMessageDispatcher";
-import { NOTIFICATIONS_RECONNECT_OPTIONS, ON_MESSAGE_ONLY } from "@/constants/websocket";
+import { useHiddenFor } from "@/hooks/useHiddenFor";
+import {
+  NOTIFICATIONS_CLIENT_VERSION,
+  NOTIFICATIONS_HIDDEN_CLOSE_MS,
+  NOTIFICATIONS_RECONNECT_OPTIONS,
+  ON_MESSAGE_ONLY,
+} from "@/constants/websocket";
 import type { NotificationWebSocketMessage } from "../types/websocket-messages";
 import { mayBeStaleAfterReconnect, RECONNECT_REFRESH_SPREAD_MS } from "../utils/reconnectRefresh";
 
@@ -19,13 +25,21 @@ import { mayBeStaleAfterReconnect, RECONNECT_REFRESH_SPREAD_MS } from "../utils/
  * here): retries back off to ~30s, and coming back online or to the tab
  * reconnects at once with the backoff reset.
  *
+ * A tab left hidden lets go of the socket after NOTIFICATIONS_HIDDEN_CLOSE_MS
+ * and connects again when it is shown, so a forgotten tab doesn't keep the
+ * backend awake. `keepOpen` holds it open through that (a challenge the
+ * player sent is waiting: the server withdraws it once they are offline).
+ *
  * @returns WebSocket connection state and methods
  */
-export const useNotificationWebSocket = () => {
+export const useNotificationWebSocket = ({ keepOpen = false }: { keepOpen?: boolean } = {}) => {
   const { id, isAuthenticated, hasProfile } = useUser();
   const queryClient = useQueryClient();
 
-  const baseUrl = isAuthenticated && id && hasProfile ? `${WS_BASE_URL}/notifications` : null;
+  const baseUrl =
+    isAuthenticated && id && hasProfile
+      ? `${WS_BASE_URL}/notifications?v=${NOTIFICATIONS_CLIENT_VERSION}`
+      : null;
   const { getUrl, protocols } = useAuthenticatedWebSocket(baseUrl, true);
 
   // Turned off for one render to reconnect now: react-use-websocket then
@@ -34,6 +48,11 @@ export const useNotificationWebSocket = () => {
   useEffect(() => {
     if (!connect) setConnect(true);
   }, [connect]);
+
+  const away = useHiddenFor(NOTIFICATIONS_HIDDEN_CLOSE_MS) && !keepOpen;
+  // The next connect follows a socket this tab closed itself
+  const wasAway = useRef(false);
+  if (away) wasAway.current = true;
 
   const hasOpened = useRef(false);
   const refreshTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -49,8 +68,10 @@ export const useNotificationWebSocket = () => {
       // offline. Only those lists, only the ones on screen (inactive ones are
       // just marked stale), and without restarting a fetch already under way
       onOpen: () => {
-        const reconnect = hasOpened.current;
+        // Coming back to the tab is a reconnect of this client alone
+        const reconnect = hasOpened.current && !wasAway.current;
         hasOpened.current = true;
+        wasAway.current = false;
         const refresh = () =>
           void queryClient.invalidateQueries(
             { predicate: ({ queryKey }) => mayBeStaleAfterReconnect(queryKey, id) },
@@ -71,7 +92,7 @@ export const useNotificationWebSocket = () => {
         if (message) notificationMessages.dispatch(message);
       },
     },
-    connect
+    connect && !away
   );
 
   // Back online, or back to the tab, with the socket down (maybe waiting
