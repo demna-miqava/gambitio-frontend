@@ -4,6 +4,7 @@ import { FullScreenLoader } from "./FullScreenLoader";
 import { ROUTES } from "@/constants/routes";
 import { Button } from "./ui/button";
 import { REDIRECT_PARAM, getSafeRedirect, withRedirect } from "@/routes/redirect";
+import { mayBeSignedIn } from "@/utils/sessionHint";
 
 const publicRoutes: string[] = [
   ROUTES.LANDING,
@@ -29,6 +30,13 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { isPending, isAuthenticated, hasProfile, isError, refetch } = useUser();
 
   if (isPending) {
+    // The landing page needs nothing from Clerk, so a first-time visitor (or
+    // a search engine reading the site) gets it straight away instead of a
+    // spinner until Clerk's script and its calls come back. A browser that
+    // looks signed in keeps the loader: it is about to be sent home
+    if (isOneOf([ROUTES.LANDING], location.pathname) && !mayBeSignedIn()) {
+      return <>{children}</>;
+    }
     // Waiting on Clerk and the profile status call; with the API down this
     // turns into the error below after ~1-2s (useUser retries once)
     return <FullScreenLoader slowMessage="Connecting to Gambitio…" />;

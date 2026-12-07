@@ -5,6 +5,8 @@ import AuthGuard from "./AuthGuard";
 
 const user = { isPending: false, isAuthenticated: false, hasProfile: false, isError: false, refetch: () => {} };
 vi.mock("@/hooks/useUser", () => ({ useUser: () => user }));
+const session = { hint: false };
+vi.mock("@/utils/sessionHint", () => ({ mayBeSignedIn: () => session.hint }));
 
 /**
  * Whether the guard shows the page at `path`. When it redirects instead it
@@ -24,6 +26,24 @@ const SHARED = "/share/aB3dE6gH9jK2mN";
 describe("AuthGuard", () => {
   beforeEach(() => {
     Object.assign(user, { isPending: false, isAuthenticated: false, hasProfile: false, isError: false });
+    session.hint = false;
+  });
+
+  it("shows the landing page without waiting for Clerk", () => {
+    // A first visit, or a search engine's crawler: nothing to wait for
+    Object.assign(user, { isPending: true });
+    expect(shows("/")).toBe(true);
+    // Every other page still waits to learn who is asking
+    expect(shows("/signin")).toBe(false);
+    expect(shows("/home")).toBe(false);
+    expect(shows(SHARED)).toBe(false);
+  });
+
+  it("keeps the loader on the landing page for a browser that looks signed in", () => {
+    // They are about to be sent home; no flash of the landing page first
+    Object.assign(user, { isPending: true });
+    session.hint = true;
+    expect(shows("/")).toBe(false);
   });
 
   it("shows a shared game to someone who isn't signed in", () => {

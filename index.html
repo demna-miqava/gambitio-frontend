@@ -31,7 +31,33 @@
       type="font/woff2"
       crossorigin
     />
-    <title>Gambitio</title>
+    <title>Gambitio · Play chess online with friends</title>
+    <!-- What search engines and link previews show for the site. Every address
+         gets this file, and the home page is the only one open to visitors who
+         aren't signed in, so it is the canonical address of them all. A page
+         meant to be found on its own needs its own tags (as /share/<token>
+         gets from the Worker: gambitio-backend/worker/shareMeta.ts) -->
+    <link rel="canonical" href="https://gambitio.demnamikava.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Gambitio" />
+    <meta property="og:title" content="Gambitio · Play chess online with friends" />
+    <meta
+      property="og:description"
+      content="Play chess online with friends on Gambitio. Analyze your games, solve puzzles, track your rating and improve your skills."
+    />
+    <meta property="og:url" content="https://gambitio.demnamikava.dev/" />
+    <meta property="og:image" content="https://gambitio.demnamikava.dev/logo-mark.png" />
+    <meta name="twitter:card" content="summary" />
+    <!-- The name search results show above the site's address. Data, not a
+         script that runs, so the CSP doesn't apply to it -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "Gambitio",
+        "url": "https://gambitio.demnamikava.dev/"
+      }
+    </script>
     <!-- Apply the saved (or system) theme and palette before first paint to
          avoid a flash. Synchronous on purpose (no async/defer/module), and a
          file rather than inline so the CSP needs no script hash -->

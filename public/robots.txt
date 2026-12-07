@@ -1,0 +1,5 @@
+# The whole site may be crawled; the API is data for the app, not pages.
+User-agent: *
+Disallow: /api/
+
+Sitemap: https://gambitio.demnamikava.dev/sitemap.xml
