@@ -4,12 +4,16 @@ import { QKEY_ENDGAME_PROGRESS } from "@/constants/queryKeys";
 import { getEndgameProgress, recordEndgameAttempt } from "@/services/endgames";
 import type { EndgameProgress } from "../types";
 
-/** Progress per exercise id, from GET /endgames/progress. */
-export const useEndgameProgress = () => {
+/**
+ * Progress per exercise id, from GET /endgames/progress. A visitor (the
+ * lab's list is open without an account) has none, and nothing is asked for.
+ */
+export const useEndgameProgress = ({ enabled = true }: { enabled?: boolean } = {}) => {
   const query = useQuery({
     queryKey: [QKEY_ENDGAME_PROGRESS],
     queryFn: getEndgameProgress,
     staleTime: 60_000,
+    enabled,
   });
   const byId = useMemo(
     () => new Map<string, EndgameProgress>((query.data ?? []).map((p) => [p.exerciseId, p])),

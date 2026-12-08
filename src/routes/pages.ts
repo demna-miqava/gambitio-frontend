@@ -1,4 +1,4 @@
-import { lazy, type ComponentType } from "react";
+import { createElement, lazy, useState, type ComponentType } from "react";
 import { matchPath } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
 
@@ -7,16 +7,32 @@ type PageModule = { default: ComponentType };
 /**
  * A lazy page that can also be fetched ahead of time. `preload()` and the
  * first render share one request, so preloading never downloads twice.
+ *
+ * A page whose code has already arrived renders at once, without passing
+ * through its Suspense fallback (React.lazy always suspends the first time,
+ * even on a finished download). That is what lets the app take over a page
+ * the server sent as HTML with no loader in between (see main.tsx).
  */
 const page = (load: () => Promise<PageModule>) => {
   let pending: Promise<PageModule> | undefined;
+  let loaded: PageModule | undefined;
   const preload = () =>
-    (pending ??= load().catch((error) => {
-      // Let a later render or preload try again
-      pending = undefined;
-      throw error;
-    }));
-  return Object.assign(lazy(preload), { preload });
+    (pending ??= load().then(
+      (module) => (loaded = module),
+      (error) => {
+        // Let a later render or preload try again
+        pending = undefined;
+        throw error;
+      }
+    ));
+  const Lazy = lazy(preload);
+  const Page = () => {
+    // Decided once per mount: switching from the lazy component to the
+    // loaded one later would mount the page a second time
+    const [Loaded] = useState(() => loaded?.default);
+    return createElement(Loaded ?? Lazy);
+  };
+  return Object.assign(Page, { preload });
 };
 
 // Signed-in pages
@@ -172,7 +188,9 @@ export const pagesForPath = (pathname: string): Page[] =>
  * render: otherwise its chunk only starts once AuthGuard has waited for
  * Clerk and the profile status, a needless round trip on every cold load.
  * Same request as the page's own render (see page()), so nothing loads twice.
+ * The promise it returns never rejects.
  */
-export const preloadPageFor = (pathname: string) => {
-  for (const p of pagesForPath(pathname)) p.preload().catch(() => {});
-};
+export const preloadPageFor = (pathname: string): Promise<unknown> =>
+  // Settles when the code is here, or couldn't be had: the page's own render
+  // asks again, and shows what went wrong
+  Promise.allSettled(pagesForPath(pathname).map((p) => p.preload()));

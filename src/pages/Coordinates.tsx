@@ -3,7 +3,8 @@ import type { Key } from "@lichess-org/chessground/types";
 import { GameLayout } from "@/features/game/components/GameLayout";
 import { useChessSound } from "@/features/game/contexts/ChessSoundContext";
 import { PageHeader } from "@/components/PageHeader";
-import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { usePageMeta } from "@/hooks/usePageMeta";
+import { COORDINATES_PAGE } from "@/seo/publicPages";
 import { CoordinatesBoard } from "@/features/coordinates/components/CoordinatesBoard";
 import { RunSetup } from "@/features/coordinates/components/RunSetup";
 import { RunPanel } from "@/features/coordinates/components/RunPanel";
@@ -25,7 +26,7 @@ import type { CoordinateOptions, CoordinateRunResult } from "@/features/coordina
  * works from the keyboard, and each target is announced.
  */
 const Coordinates = () => {
-  useDocumentTitle("Coordinates");
+  usePageMeta(COORDINATES_PAGE);
   const [options, setOptions] = useCoordinateOptions();
   const { run, timeLeftMs, click, start, stop } = useCoordinateRun();
   const scores = useCoordinateScores();

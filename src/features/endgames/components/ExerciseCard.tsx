@@ -14,10 +14,12 @@ interface ExerciseCardProps {
   progress: EndgameProgress | undefined;
   /** Progress is still loading */
   progressPending: boolean;
+  /** False for a visitor, who has no progress: the card is the position and its goal */
+  showProgress?: boolean;
 }
 
 /** One exercise in the lab: its position, objective and how the player has done. */
-export const ExerciseCard = ({ exercise, progress, progressPending }: ExerciseCardProps) => {
+export const ExerciseCard = ({ exercise, progress, progressPending, showProgress = true }: ExerciseCardProps) => {
   const completed = Boolean(progress?.completedAt);
   const status = completed
     ? progress?.bestMoves != null
@@ -40,7 +42,7 @@ export const ExerciseCard = ({ exercise, progress, progressPending }: ExerciseCa
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <div className="flex items-start justify-between gap-2">
           <h3 className="font-display leading-tight text-foreground">{exercise.title}</h3>
-          {completed ? (
+          {!showProgress ? null : completed ? (
             <CheckCircle2 className="size-5 shrink-0 text-win" aria-hidden="true" />
           ) : (
             <Circle className="size-5 shrink-0 text-muted-foreground/40" aria-hidden="true" />
@@ -49,7 +51,7 @@ export const ExerciseCard = ({ exercise, progress, progressPending }: ExerciseCa
         <p className="text-sm text-muted-foreground">{objectiveLabel(exercise.objective)}</p>
         <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1">
           <DifficultyBadge difficulty={exercise.difficulty} />
-          {progressPending ? (
+          {!showProgress ? null : progressPending ? (
             <Skeleton className="h-4 w-20" />
           ) : (
             <span className={cn("text-xs tabular-nums", completed ? "text-win" : "text-muted-foreground")}>

@@ -34,4 +34,31 @@
       .querySelector('meta[name="theme-color"]')
       .setAttribute("content", backgrounds[palette][dark ? 1 : 0]);
   } catch (e) {}
+
+  // The file for this address may come with a page already in it, written at
+  // build time (scripts/prerender.mjs; <html data-page> names the page). It
+  // is hidden (index.css) when it isn't what this visit will show: another
+  // address got this file (every address without a file of its own gets the
+  // landing page's), or the browser looks signed in and is about to get the
+  // app. The cookie is read as src/utils/sessionHint.ts reads it, and the
+  // path compared as normalizePath in src/seo/publicPages.ts does: keep them
+  // in step. Tested in src/context/themeInit.test.ts.
+  try {
+    var html = document.documentElement;
+    var page = html.getAttribute("data-page");
+    if (page !== null) {
+      var path = location.pathname.replace(/\/+$/, "").toLowerCase() || "/";
+      var signedIn = false;
+      var cookies = document.cookie.split(";");
+      for (var i = 0; i < cookies.length; i++) {
+        var pair = cookies[i].replace(/^\s+|\s+$/g, "").split("=");
+        var value = pair[1] || "";
+        if (pair[0].indexOf("__client_uat") === 0 && value !== "" && value !== "0") signedIn = true;
+      }
+      if (page !== path || signedIn) html.setAttribute("data-prerender", "off");
+    }
+  } catch (e) {
+    // Can't tell: better an empty page for a moment than the wrong one
+    document.documentElement.setAttribute("data-prerender", "off");
+  }
 })();

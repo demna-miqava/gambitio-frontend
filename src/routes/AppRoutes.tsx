@@ -1,6 +1,8 @@
 import { Route, Routes } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
 import { AppLayout } from "@/components/AppLayout";
+import { PublicLayout } from "@/components/PublicLayout";
+import { useUser } from "@/hooks/useUser";
 import { FairPlayGate } from "@/components/active-game/FairPlayGate";
 import {
   AnalysisBoard,
@@ -46,8 +48,22 @@ import {
 } from "./pages";
 
 export const AppRoutes = () => {
+  // Not signed in (or not known yet, on a page that doesn't wait to find
+  // out: see AuthGuard) is a visitor
+  const { isAuthenticated } = useUser();
+
   return (
     <Routes>
+      {/* The tools open to visitors, on a page of their own with no app
+          shell. Listed first, so for a visitor they win over the same paths
+          below; AuthGuard keeps visitors off everything else in the shell */}
+      {!isAuthenticated && (
+        <Route element={<PublicLayout />}>
+          <Route path={ROUTES.TOOLS.BOARD_EDITOR} element={<BoardEditor />} />
+          <Route path={ROUTES.COORDINATES} element={<Coordinates />} />
+          <Route path={ROUTES.ENDGAMES} element={<EndgameLab />} />
+        </Route>
+      )}
       <Route element={<AppLayout />}>
         <Route path={ROUTES.HOME} element={<Home />} />
         <Route path={ROUTES.PROFILE.ROOT} element={<Profile />}>

@@ -39,6 +39,31 @@ describe("AuthGuard", () => {
     expect(shows(SHARED)).toBe(false);
   });
 
+  it("shows the open tools without waiting for Clerk either", () => {
+    Object.assign(user, { isPending: true });
+    expect(shows("/editor")).toBe(true);
+    expect(shows("/coordinates")).toBe(true);
+    expect(shows("/endgames")).toBe(true);
+    // Not what they lead to: playing an exercise or analysing needs an account
+    expect(shows("/endgames/queen-mate")).toBe(false);
+    expect(shows("/analysis")).toBe(false);
+    // A browser that looks signed in waits for the tool inside the app
+    session.hint = true;
+    expect(shows("/editor")).toBe(false);
+  });
+
+  it("opens the tools to someone who isn't signed in, and keeps a signed-in user on them", () => {
+    expect(shows("/editor")).toBe(true);
+    expect(shows("/Coordinates/")).toBe(true);
+    expect(shows("/endgames")).toBe(true);
+    expect(shows("/endgames/queen-mate")).toBe(false);
+    expect(shows("/analysis")).toBe(false);
+    expect(shows("/play-bots")).toBe(false);
+    Object.assign(user, { isAuthenticated: true, hasProfile: true });
+    expect(shows("/editor")).toBe(true);
+    expect(shows("/endgames")).toBe(true);
+  });
+
   it("keeps the loader on the landing page for a browser that looks signed in", () => {
     // They are about to be sent home; no flash of the landing page first
     Object.assign(user, { isPending: true });

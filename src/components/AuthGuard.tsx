@@ -5,6 +5,7 @@ import { ROUTES } from "@/constants/routes";
 import { Button } from "./ui/button";
 import { REDIRECT_PARAM, getSafeRedirect, withRedirect } from "@/routes/redirect";
 import { mayBeSignedIn } from "@/utils/sessionHint";
+import { PUBLIC_PAGES, PUBLIC_TOOL_PAGES } from "@/seo/publicPages";
 
 const publicRoutes: string[] = [
   ROUTES.LANDING,
@@ -14,9 +15,18 @@ const publicRoutes: string[] = [
 
 /**
  * Pages for everyone: shown to signed-out visitors like the public routes,
- * but a signed-in user stays on them too instead of being sent home.
+ * but a signed-in user stays on them too instead of being sent home. The
+ * tools among them have a visitor's version and one inside the app
+ * (AppRoutes picks).
  */
-const openRoutes: string[] = [ROUTES.SHARED_GAME];
+const openRoutes: string[] = [ROUTES.SHARED_GAME, ...PUBLIC_TOOL_PAGES.map((page) => page.path)];
+
+/**
+ * The pages a search engine may list (src/seo/publicPages.ts): the landing
+ * page and the open tools. None of them needs to know who is asking before
+ * it can show something.
+ */
+const pagesThatDontWait: string[] = PUBLIC_PAGES.map((page) => page.path);
 
 /** Matched as the router does: any case, with or without a trailing slash */
 const isOneOf = (patterns: string[], pathname: string) =>
@@ -30,11 +40,12 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
   const { isPending, isAuthenticated, hasProfile, isError, refetch } = useUser();
 
   if (isPending) {
-    // The landing page needs nothing from Clerk, so a first-time visitor (or
-    // a search engine reading the site) gets it straight away instead of a
-    // spinner until Clerk's script and its calls come back. A browser that
-    // looks signed in keeps the loader: it is about to be sent home
-    if (isOneOf([ROUTES.LANDING], location.pathname) && !mayBeSignedIn()) {
+    // The landing page and the open tools need nothing from Clerk, so a
+    // first-time visitor (or a search engine reading the site) gets them
+    // straight away instead of a spinner until Clerk's script and its calls
+    // come back. A browser that looks signed in keeps the loader: it is
+    // about to be sent home, or shown the tool inside the app
+    if (isOneOf(pagesThatDontWait, location.pathname) && !mayBeSignedIn()) {
       return <>{children}</>;
     }
     // Waiting on Clerk and the profile status call; with the API down this

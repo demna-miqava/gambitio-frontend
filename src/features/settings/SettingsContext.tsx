@@ -59,6 +59,22 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+const GUEST_SETTINGS: SettingsContextType = {
+  settings: undefined,
+  updateSettings: { mutate: () => {} },
+  loadFailed: false,
+  retryLoad: () => {},
+};
+
+/**
+ * For the pages a visitor can open without an account (PublicLayout): no
+ * saved settings to load, so everything that reads them gets its defaults,
+ * as it does while a signed-in user's settings are on their way.
+ */
+export function GuestSettingsProvider({ children }: { children: React.ReactNode }) {
+  return <SettingsContext.Provider value={GUEST_SETTINGS}>{children}</SettingsContext.Provider>;
+}
+
 // eslint-disable-next-line react-refresh/only-export-components
 export function useSettings() {
   const context = useContext(SettingsContext);

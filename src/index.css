@@ -436,6 +436,16 @@
   --hl: 150;
 }
 
+/*
+ * A page the build wrote into the HTML (scripts/prerender.mjs), when it is
+ * not the page this visit shows: public/theme-init.js sets the attribute
+ * before the first paint. Outside the layers, so it wins over the utility
+ * classes on that content.
+ */
+html[data-prerender="off"] [data-prerendered] {
+  display: none;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

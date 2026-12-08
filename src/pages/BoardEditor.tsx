@@ -3,7 +3,8 @@ import { useSearchParams } from "react-router-dom";
 import { GameLayout } from "@/features/game/components/GameLayout";
 import { useFlipBoardKey } from "@/features/game/hooks/useFlipBoardKey";
 import type { PlayerColor } from "@/features/game/types/game.types";
-import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { usePageMeta } from "@/hooks/usePageMeta";
+import { BOARD_EDITOR_PAGE } from "@/seo/publicPages";
 import { EditorBoard, type EditorTool } from "@/features/board-editor/components/EditorBoard";
 import { EditorPanel } from "@/features/board-editor/components/EditorPanel";
 import {
@@ -23,7 +24,7 @@ import {
  * than adding one per piece.
  */
 const BoardEditor = () => {
-  useDocumentTitle("Board editor");
+  usePageMeta(BOARD_EDITOR_PAGE);
   const [params, setParams] = useSearchParams();
   const linked = params.get("fen");
   const [position, setPositionState] = useState<EditorPosition>(

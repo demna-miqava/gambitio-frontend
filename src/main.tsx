@@ -13,10 +13,11 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ThemeColorMeta } from "./components/ThemeColorMeta";
 import { reloadOnStaleChunks } from "./utils/reloadOnStaleChunks";
 import { preloadPageFor } from "./routes/pages";
+import { prerenderIsShown, whenReadyToTakeOver } from "./utils/prerender";
 
 reloadOnStaleChunks();
 // The page's code downloads while Clerk and the profile status load
-preloadPageFor(window.location.pathname);
+const pageCode = preloadPageFor(window.location.pathname);
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -47,7 +48,8 @@ const router = createBrowserRouter([
   },
 ]);
 
-createRoot(document.getElementById("root")!).render(
+const container = document.getElementById("root")!;
+const app = (
   <StrictMode>
     {/* Last resort; each page also has its own boundary inside AppLayout */}
     <ErrorBoundary>
@@ -60,3 +62,11 @@ createRoot(document.getElementById("root")!).render(
     </ErrorBoundary>
   </StrictMode>
 );
+
+const start = () => createRoot(container).render(app);
+
+// A page the server sent with its content (see utils/prerender.ts) stays on
+// screen until its code is here: the first render then puts the same page in
+// its place, with no loader in between. Everything else starts at once.
+if (prerenderIsShown(container)) void whenReadyToTakeOver(pageCode).then(start);
+else start();
