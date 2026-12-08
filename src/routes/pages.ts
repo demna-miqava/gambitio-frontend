@@ -78,6 +78,7 @@ export const SignUp = page(() => import("@/pages/SignUp"));
 export const IntroPage = page(() => import("@/pages/IntroPage"));
 export const ProfileSetup = page(() => import("@/pages/ProfileSetup"));
 export const SharedGame = page(() => import("@/pages/SharedGame"));
+export const OpenChallenge = page(() => import("@/pages/OpenChallenge"));
 
 /**
  * The pages most visits go to, main destinations first: fetched in the
@@ -143,6 +144,7 @@ const ROUTE_PAGES: [pattern: string, pages: Page[]][] = [
   [ROUTES.AUTH.SIGN_UP, [SignUp]],
   [ROUTES.AUTH.PROFILE_SETUP, [ProfileSetup]],
   [ROUTES.SHARED_GAME, [SharedGame]],
+  [ROUTES.CHALLENGE, [OpenChallenge]],
   [ROUTES.HOME, [Home]],
   [ROUTES.PROFILE.ROOT, [Profile, ProfileOverview]],
   [`${ROUTES.PROFILE.ROOT}/${ROUTES.PROFILE.GAMES}`, [Profile, ProfileGames]],

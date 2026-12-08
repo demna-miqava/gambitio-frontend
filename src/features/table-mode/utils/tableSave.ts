@@ -26,6 +26,10 @@ export const toUnsaved = (state: TableGameState, names: Record<Side, string>): U
         setup.opponent.kind === "guest"
           ? { kind: "guest", name: setup.opponent.name }
           : { kind: "friend", userId: setup.opponent.userId },
+      ...(state.clocks &&
+        state.clocks.length === state.moves.length && {
+          moveClocksMs: state.clocks.map((ms) => Math.max(0, Math.round(ms))),
+        }),
     },
   };
 };

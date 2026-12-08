@@ -16,6 +16,8 @@ export const ROUTES = {
   ARCHIVE_GAME: "/archive/:gameId",
   /** A game someone shared: open to everyone, signed in or not */
   SHARED_GAME: "/share/:token",
+  /** An open challenge link: shareable URL anyone can accept */
+  CHALLENGE: "/challenge/:token",
   WATCH: "/watch",
   LEADERBOARD: "/leaderboard",
   SERIES: "/series/:seriesId",
@@ -63,6 +65,7 @@ export const REVIEW_PARAM = "review";
 export const getGameReviewRoute = (gameId: string | number) =>
   `/archive/${gameId}?${REVIEW_PARAM}=1`;
 export const getSharedGameRoute = (token: string) => `/share/${token}`;
+export const getChallengeRoute = (token: string) => `/challenge/${token}`;
 export const getTournamentRoute = (tournamentId: number) => `/tournaments/${tournamentId}`;
 export const getSeriesRoute = (seriesId: number) => `/series/${seriesId}`;
 export const getStudyRoomRoute = (roomId: number) => `/study/${roomId}`;

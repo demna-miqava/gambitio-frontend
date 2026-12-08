@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import type { MoveClassification, MoveReview } from "../types";
 import { CLASSIFICATION_META } from "../classificationMeta";
 import { toWinPercent } from "../utils/winChance";
+import { formatSpentTime } from "../utils/clockTimeline";
 import { ClassificationGlyph } from "./ClassificationGlyph";
 
 interface VerdictLineProps {
@@ -10,6 +11,8 @@ interface VerdictLineProps {
   label: string | undefined;
   /** -1 in a variation, 0 at the start */
   currentIndex: number;
+  /** Think time spent on this move, if clocks were recorded */
+  spentMs?: number | null;
 }
 
 const VERDICT: Record<MoveClassification, string> = {
@@ -25,7 +28,7 @@ const VERDICT: Record<MoveClassification, string> = {
  * Blunder. Best was Nc6." and the mover's winning chances before → after.
  * Announced politely as you step through the game.
  */
-export const VerdictLine = ({ move, label, currentIndex }: VerdictLineProps) => {
+export const VerdictLine = ({ move, label, currentIndex, spentMs }: VerdictLineProps) => {
   let main;
   let side = null;
   if (currentIndex < 0) {
@@ -72,6 +75,14 @@ export const VerdictLine = ({ move, label, currentIndex }: VerdictLineProps) => 
   return (
     <p className="flex h-5 items-center gap-3 text-sm" aria-live="polite">
       <span className="min-w-0 flex-1 truncate">{main}</span>
+      {spentMs != null && currentIndex > 0 && (
+        <span
+          className="shrink-0 text-xs tabular-nums text-muted-foreground"
+          title="Time spent on this move"
+        >
+          {formatSpentTime(spentMs)}
+        </span>
+      )}
       {side}
     </p>
   );

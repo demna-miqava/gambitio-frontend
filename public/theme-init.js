@@ -33,6 +33,16 @@
     document
       .querySelector('meta[name="theme-color"]')
       .setAttribute("content", backgrounds[palette][dark ? 1 : 0]);
+    var boardThemes = { wood: 1, slate: 1, forest: 1, ocean: 1, sand: 1 };
+    var boardTheme = read("boardTheme");
+    if (Object.prototype.hasOwnProperty.call(boardThemes, boardTheme)) {
+      document.documentElement.dataset.boardTheme = boardTheme;
+    }
+    var pieceSets = { merida: 1, cburnett: 1, alpha: 1, neo: 1 };
+    var pieceSet = read("pieceSet");
+    if (Object.prototype.hasOwnProperty.call(pieceSets, pieceSet)) {
+      document.documentElement.dataset.pieceSet = pieceSet;
+    }
   } catch (e) {}
 
   // The file for this address may come with a page already in it, written at

@@ -25,6 +25,8 @@ export interface AnalysisNode {
   children: AnalysisNode[];
   /** Part of the original game rather than added during analysis */
   isGameMove: boolean;
+  /** Remaining clock in ms for the mover after this move (from PGN [%clk ...]) */
+  clockMs?: number;
 }
 
 /** Node ids from the root (exclusive) to the current node; [] is the start position */

@@ -7,6 +7,7 @@ import type { GameReview, MoveReview, Side } from "../types";
 import { gameFingerprint, gamePositions, getGameLine, toReviewMoves } from "../utils/gameLine";
 import { useGameReviewQuery, type ReviewProgress } from "../hooks/useGameReviewQuery";
 import { firstReviewMoment } from "../utils/reviewStart";
+import { buildPgnClockTimeline, type ClockSnapshot, type ClockTimeline, type MoveTimeEntry } from "../utils/clockTimeline";
 
 export type GameReviewStatus = "empty" | "idle" | "running" | "error" | "ready";
 
@@ -25,6 +26,12 @@ export interface GameReviewContextValue {
   positionLabels: string[];
   /** Index of the current position in the game, or -1 when in a variation */
   currentIndex: number;
+  /** Per-ply clocks and per-move spent times, when available for this game */
+  clockTimeline: ClockTimeline | null;
+  /** Clock snapshot for the current board position (or the branch point when in a variation) */
+  currentClock: ClockSnapshot | null;
+  /** Think time for the move leading to the current position (null at start or in variation) */
+  currentMoveTime: MoveTimeEntry | null;
   /** The review of a move node, if it's a game move and the review is ready */
   moveReviewFor: (nodeId: string) => MoveReview | undefined;
   goToPosition: (index: number) => void;
@@ -45,6 +52,10 @@ interface GameReviewProviderProps {
    * for either side.
    */
   userSide?: Side | null;
+  /** Pre-computed clock timeline from a stored Gambitio game */
+  clockTimeline?: ClockTimeline | null;
+  /** Optional PGN TimeControl header (used when deriving clocks from imported PGN [%clk]) */
+  timeControlHeader?: string;
 }
 
 const samePath = (a: NodePath, b: NodePath) => a.length === b.length && a.every((id, i) => id === b[i]);
@@ -61,6 +72,8 @@ export const GameReviewProvider = ({
   players = DEFAULT_PLAYERS,
   autoStart = false,
   userSide,
+  clockTimeline: providedClockTimeline,
+  timeControlHeader,
 }: GameReviewProviderProps) => {
   const { root, path, currentNode, goTo } = useArchiveGame();
   const { color: orientation } = useChessBoardContext();
@@ -146,6 +159,33 @@ export const GameReviewProvider = ({
   const lineIndex = line.findIndex((entry) => entry.node.id === currentNode.id);
   const currentIndex = currentNode.id === root.id ? 0 : lineIndex === -1 ? -1 : lineIndex + 1;
 
+  const clockTimeline = useMemo<ClockTimeline | null>(() => {
+    if (providedClockTimeline !== undefined) return providedClockTimeline;
+    return buildPgnClockTimeline(
+      line.map((entry) => entry.node),
+      timeControlHeader
+    );
+  }, [providedClockTimeline, line, timeControlHeader]);
+
+  // In a variation, hold the clocks as they stood at the deepest game move on the current path
+  const currentClock = useMemo<ClockSnapshot | null>(() => {
+    if (!clockTimeline) return null;
+    if (currentIndex >= 0) {
+      return clockTimeline.positions[Math.min(currentIndex, clockTimeline.positions.length - 1)] ?? null;
+    }
+    let gameDepth = 0;
+    for (let i = 0; i < path.length && i < line.length; i++) {
+      if (line[i]!.node.id === path[i]) gameDepth = i + 1;
+      else break;
+    }
+    return clockTimeline.positions[Math.min(gameDepth, clockTimeline.positions.length - 1)] ?? null;
+  }, [clockTimeline, currentIndex, path, line]);
+
+  const currentMoveTime = useMemo<MoveTimeEntry | null>(() => {
+    if (!clockTimeline || currentIndex <= 0) return null;
+    return clockTimeline.moves[currentIndex - 1] ?? null;
+  }, [clockTimeline, currentIndex]);
+
   const value = useMemo<GameReviewContextValue>(
     () => ({
       status,
@@ -159,13 +199,33 @@ export const GameReviewProvider = ({
       positionPaths,
       positionLabels,
       currentIndex,
+      clockTimeline,
+      currentClock,
+      currentMoveTime,
       moveReviewFor: (id) => byNodeId.get(id),
       goToPosition: (index) => {
         const path = positionPaths[index];
         if (path) goTo(path);
       },
     }),
-    [status, progress, review, query.error, start, cancel, retry, players, positionPaths, positionLabels, currentIndex, byNodeId, goTo]
+    [
+      status,
+      progress,
+      review,
+      query.error,
+      start,
+      cancel,
+      retry,
+      players,
+      positionPaths,
+      positionLabels,
+      currentIndex,
+      clockTimeline,
+      currentClock,
+      currentMoveTime,
+      byNodeId,
+      goTo,
+    ]
   );
 
   return <GameReviewContext.Provider value={value}>{children}</GameReviewContext.Provider>;

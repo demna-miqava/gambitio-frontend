@@ -6,8 +6,11 @@ import { cn } from "@/lib/utils";
 import { useGameReview, type GameReviewContextValue } from "../contexts/GameReviewContext";
 import { REVIEW_ENGINE } from "../constants";
 import { EvalGraph } from "./EvalGraph";
+import { MoveTimeGraph } from "./MoveTimeGraph";
 import { ReviewPlayerRows } from "./ReviewPlayerRows";
 import { formatAccuracy } from "../utils/formatAccuracy";
+import { formatSpentTime } from "../utils/clockTimeline";
+import { formatClock } from "@/features/game/utils/time-formatter";
 import { SideDot } from "./SideDot";
 import { VerdictLine } from "./VerdictLine";
 
@@ -61,13 +64,29 @@ export const GameReviewPanel = ({ className }: { className?: string }) => {
   const state = useGameReview();
   const isShort = useMediaQuery(SHORT_VIEWPORT_QUERY);
   const [expanded, setExpanded] = useState(false);
+  const [chartTab, setChartTab] = useState<"eval" | "time">("eval");
   const headingId = useId();
   const bodyId = useId();
   if (!state) return null;
 
-  const { status, progress, review, start, cancel, retry, players, positionLabels, currentIndex, goToPosition } = state;
+  const {
+    status,
+    progress,
+    review,
+    start,
+    cancel,
+    retry,
+    players,
+    positionLabels,
+    currentIndex,
+    clockTimeline,
+    currentMoveTime,
+    goToPosition,
+  } = state;
   const ready = status === "ready" && review !== null;
-  const collapsed = isShort && !(expanded && ready);
+  const hasClocks = clockTimeline !== null;
+  const activeTab: "eval" | "time" = hasClocks && chartTab === "time" ? "time" : "eval";
+  const collapsed = isShort && !(expanded && (ready || hasClocks));
   const percent = progressPercent(progress);
 
   const heading = (
@@ -146,94 +165,158 @@ export const GameReviewPanel = ({ className }: { className?: string }) => {
   } else {
     let graph: ReactNode;
     let hint: ReactNode;
-    switch (status) {
-      case "ready":
-        graph = review && (
-          <EvalGraph
-            compact
-            evals={review.evals}
-            moves={review.moves}
-            labels={positionLabels}
-            currentIndex={currentIndex}
-            onSelect={goToPosition}
-          />
+    if (activeTab === "time" && clockTimeline) {
+      graph = (
+        <MoveTimeGraph
+          compact
+          timeline={clockTimeline}
+          moves={ready ? review?.moves : undefined}
+          labels={positionLabels}
+          currentIndex={currentIndex}
+          onSelect={goToPosition}
+        />
+      );
+      hint =
+        currentMoveTime && currentIndex > 0 ? (
+          <p className="flex h-5 items-center justify-between gap-2 text-xs text-muted-foreground" aria-live="polite">
+            <span className="truncate">
+              <span className="font-medium text-foreground">{positionLabels[currentIndex]}</span> ·{" "}
+              <span className="tabular-nums">{formatSpentTime(currentMoveTime.spentMs)}</span> spent
+            </span>
+            <span className="shrink-0 tabular-nums text-foreground">
+              {formatClock(currentMoveTime.remainingMs)} left
+            </span>
+          </p>
+        ) : (
+          <Hint>Select a move to inspect time spent and clock remaining.</Hint>
         );
-        hint = review && (
-          <VerdictLine
-            move={currentIndex > 0 ? review.moves[currentIndex - 1] : undefined}
-            label={currentIndex > 0 ? positionLabels[currentIndex] : undefined}
-            currentIndex={currentIndex}
-          />
-        );
-        break;
-      case "idle":
-        graph = (
-          <SlotBox className="justify-center bg-background">
-            <Button size="sm" onClick={start}>
-              <ChartSpline aria-hidden="true" />
-              Review game
-            </Button>
-          </SlotBox>
-        );
-        hint = <Hint>Accuracy and mistakes for every move, computed in your browser.</Hint>;
-        break;
-      case "running": {
-        const total = progress?.total ?? 0;
-        graph = (
-          <SlotBox className="gap-3">
-            <div className="min-w-0 flex-1 space-y-2">
-              <ProgressBar percent={percent} />
-              <p className="flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
-                <Loader2 className="size-3 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-                <span className="truncate">
-                  {total > 0
-                    ? `Analysing position ${Math.min((progress?.done ?? 0) + 1, total)} of ${total}…`
-                    : "Starting the engine…"}
-                </span>
+    } else {
+      switch (status) {
+        case "ready":
+          graph = review && (
+            <EvalGraph
+              compact
+              evals={review.evals}
+              moves={review.moves}
+              labels={positionLabels}
+              currentIndex={currentIndex}
+              onSelect={goToPosition}
+            />
+          );
+          hint = review && (
+            <VerdictLine
+              move={currentIndex > 0 ? review.moves[currentIndex - 1] : undefined}
+              label={currentIndex > 0 ? positionLabels[currentIndex] : undefined}
+              currentIndex={currentIndex}
+              spentMs={currentMoveTime?.spentMs}
+            />
+          );
+          break;
+        case "idle":
+          graph = (
+            <SlotBox className="justify-center bg-background">
+              <Button size="sm" onClick={start}>
+                <ChartSpline aria-hidden="true" />
+                Review game
+              </Button>
+            </SlotBox>
+          );
+          hint = <Hint>Accuracy and mistakes for every move, computed in your browser.</Hint>;
+          break;
+        case "running": {
+          const total = progress?.total ?? 0;
+          graph = (
+            <SlotBox className="gap-3">
+              <div className="min-w-0 flex-1 space-y-2">
+                <ProgressBar percent={percent} />
+                <p className="flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
+                  <Loader2 className="size-3 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                  <span className="truncate">
+                    {total > 0
+                      ? `Analysing position ${Math.min((progress?.done ?? 0) + 1, total)} of ${total}…`
+                      : "Starting the engine…"}
+                  </span>
+                </p>
+              </div>
+              <Button variant="ghost" size="sm" onClick={cancel} aria-label="Cancel game review">
+                <X aria-hidden="true" />
+                Cancel
+              </Button>
+            </SlotBox>
+          );
+          hint = <Hint>You can keep analysing while the review runs.</Hint>;
+          break;
+        }
+        case "error":
+          graph = (
+            <SlotBox className="justify-between gap-3 bg-destructive/5 ring-1 ring-inset ring-destructive/25">
+              <p role="alert" className="min-w-0 text-xs leading-snug text-destructive">
+                The review couldn't finish.
               </p>
-            </div>
-            <Button variant="ghost" size="sm" onClick={cancel} aria-label="Cancel game review">
-              <X aria-hidden="true" />
-              Cancel
-            </Button>
-          </SlotBox>
-        );
-        hint = <Hint>You can keep analysing while the review runs.</Hint>;
-        break;
+              <Button variant="outline" size="sm" onClick={retry}>
+                <RotateCcw aria-hidden="true" />
+                Try again
+              </Button>
+            </SlotBox>
+          );
+          hint = <Hint>The engine may have failed to load.</Hint>;
+          break;
+        case "empty":
+          graph = (
+            <SlotBox className="justify-center bg-background">
+              <p className="text-xs text-muted-foreground">There are no moves to review yet.</p>
+            </SlotBox>
+          );
+          hint = <Hint>Make a move on the board to start.</Hint>;
+          break;
       }
-      case "error":
-        graph = (
-          <SlotBox className="justify-between gap-3 bg-destructive/5 ring-1 ring-inset ring-destructive/25">
-            <p role="alert" className="min-w-0 text-xs leading-snug text-destructive">
-              The review couldn't finish.
-            </p>
-            <Button variant="outline" size="sm" onClick={retry}>
-              <RotateCcw aria-hidden="true" />
-              Try again
-            </Button>
-          </SlotBox>
-        );
-        hint = <Hint>The engine may have failed to load.</Hint>;
-        break;
-      case "empty":
-        graph = (
-          <SlotBox className="justify-center bg-background">
-            <p className="text-xs text-muted-foreground">There are no moves to review yet.</p>
-          </SlotBox>
-        );
-        hint = <Hint>Make a move on the board to start.</Hint>;
-        break;
     }
 
     content = (
       <div id={bodyId}>
         <div className="flex h-5 items-center justify-between gap-2">
           {heading}
-          <div className="flex min-w-0 items-center gap-1">
-            {ready && (
+          <div className="flex min-w-0 items-center gap-1.5">
+            {hasClocks && (
+              <div
+                role="tablist"
+                aria-label="Review chart"
+                className="inline-flex items-center rounded-md bg-muted p-0.5 text-[11px] font-medium"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "eval"}
+                  onClick={() => setChartTab("eval")}
+                  className={cn(
+                    "rounded px-1.5 py-0.5 leading-none transition-colors",
+                    activeTab === "eval"
+                      ? "bg-background text-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  Eval
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === "time"}
+                  onClick={() => setChartTab("time")}
+                  className={cn(
+                    "rounded px-1.5 py-0.5 leading-none transition-colors",
+                    activeTab === "time"
+                      ? "bg-background text-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  Time
+                </button>
+              </div>
+            )}
+            {ready && !hasClocks && (
               <span className="truncate text-xs text-muted-foreground">Stockfish, depth {REVIEW_ENGINE.depth}</span>
             )}
-            {isShort && ready && (
+            {isShort && (ready || hasClocks) && (
               <Button
                 size="icon"
                 variant="ghost"

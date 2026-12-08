@@ -21,6 +21,8 @@ import { NotificationsInbox } from "@/features/notifications/components/Notifica
 import { DuelInviteListener } from "@/features/puzzles/duel/components/DuelInviteListener";
 import { PushSync } from "@/features/push/PushSync";
 import { GameShellProvider, useGameShell } from "@/context/GameShellContext";
+import { KeyboardShortcutsDialog } from "./KeyboardShortcutsDialog";
+import { OfflineBanner } from "./OfflineBanner";
 
 const MAIN_ID = "main-content";
 const SIDEBAR_WIDE_OPEN_KEY = "sidebarWideOpen";
@@ -127,6 +129,7 @@ const AppShell = () => {
             <FriendUpdates />
             <BlockUpdates />
             <PushSync />
+            <KeyboardShortcutsDialog />
             <SidebarInset
               className={cn(
                 onGamePage
@@ -137,6 +140,7 @@ const AppShell = () => {
               )}
             >
               <MobileTopBar compact={onGamePage} />
+              <OfflineBanner signedIn />
               {!onGamePage && <CornerInbox />}
               <main
                 id={MAIN_ID}

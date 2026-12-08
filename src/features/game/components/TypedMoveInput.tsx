@@ -1,6 +1,8 @@
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { useSettings } from "@/features/settings/SettingsContext";
+import { useShortcutKey } from "../hooks/useShortcutKey";
 
 interface TypedMoveInputProps {
   /**
@@ -14,7 +16,8 @@ interface TypedMoveInputProps {
   hint?: string;
   /**
    * Visually hidden until it gets keyboard focus, so it doesn't clutter the
-   * panel for mouse and touch players (default). False: always visible.
+   * panel for mouse and touch players (default). Overridden to always visible
+   * when the user enables "Always show keyboard move input".
    */
   revealOnFocus?: boolean;
   className?: string;
@@ -22,20 +25,24 @@ interface TypedMoveInputProps {
 
 /**
  * Keyboard play: type a move in SAN ("Nf3") or coordinates ("g1f3") and
- * press Enter. Errors are read out politely. Arrow-key move navigation
- * leaves the field alone (it's an input).
+ * press Enter. Errors are read out politely. Press M to focus this input.
  */
 export const TypedMoveInput = ({
   onSubmit,
   label = "Type a move",
-  hint = "Press Enter to play it.",
+  hint = "Press Enter to play (shortcut: M).",
   revealOnFocus = true,
   className,
 }: TypedMoveInputProps) => {
+  const { settings } = useSettings();
+  const alwaysVisible = settings?.keyboardMoveInputEnabled ?? false;
+  const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const inputId = useId();
   const hintId = useId();
+
+  useShortcutKey("m", () => inputRef.current?.focus());
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -48,12 +55,13 @@ export const TypedMoveInput = ({
   return (
     <form
       onSubmit={handleSubmit}
-      className={cn("space-y-1.5", revealOnFocus && "sr-only focus-within:not-sr-only", className)}
+      className={cn("space-y-1.5", revealOnFocus && !alwaysVisible && "sr-only focus-within:not-sr-only", className)}
     >
       <label htmlFor={inputId} className="text-sm font-medium text-foreground">
         {label}
       </label>
       <Input
+        ref={inputRef}
         id={inputId}
         value={value}
         onChange={(event) => {
@@ -65,6 +73,7 @@ export const TypedMoveInput = ({
         autoCapitalize="off"
         spellCheck={false}
         enterKeyHint="send"
+        aria-keyshortcuts="M"
         aria-invalid={error ? true : undefined}
         aria-describedby={hintId}
       />

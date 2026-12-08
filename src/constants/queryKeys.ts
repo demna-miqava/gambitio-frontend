@@ -62,3 +62,7 @@ export const QKEY_HOME_NEXT_PUZZLE = "home-next-puzzle";
 export const QKEY_PUZZLE_STREAK = "puzzle-streak";
 /** The search field's players, by what was typed */
 export const QKEY_PLAYER_SEARCH = "player-search";
+/** The signed-in user's active open challenge link */
+export const QKEY_MY_OPEN_CHALLENGE = "my-open-challenge";
+/** A public open challenge link looked up by token */
+export const QKEY_OPEN_CHALLENGE = "open-challenge";

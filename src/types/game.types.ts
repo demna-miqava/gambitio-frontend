@@ -78,6 +78,11 @@ export type StoredGame = Omit<Game, "time" | "type" | "whitePlayer" | "blackPlay
   seriesId?: number | null;
   /** 1-based number of the game in its series */
   seriesGame?: number | null;
+  /** Remaining clock in ms for each ply's mover (index 0 = ply 1), or null */
+  moveClocksMs?: number[] | null;
+  /** Final remaining clocks in ms (useful for timeout/end-of-game review) */
+  whiteTimeLeftMs?: number | null;
+  blackTimeLeftMs?: number | null;
   whitePlayer: StoredGamePlayer;
   blackPlayer: StoredGamePlayer;
 };
@@ -86,7 +91,10 @@ export type StoredGame = Omit<Game, "time" | "type" | "whitePlayer" | "blackPlay
  * A row of the game history: no position, and no move list unless the page
  * was asked for with it (GET /games/:id has both).
  */
-export type StoredGameListItem = Omit<StoredGame, "pgn" | "fen"> & {
+export type StoredGameListItem = Omit<
+  StoredGame,
+  "pgn" | "fen" | "moveClocksMs" | "whiteTimeLeftMs" | "blackTimeLeftMs"
+> & {
   /**
    * What the signed-in player's own computer review of the game came to:
    * each side's accuracy (0 to 100; null for a side with no judged move).

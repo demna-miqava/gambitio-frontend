@@ -6,6 +6,7 @@ import { useGameReview, type GameReviewContextValue } from "../contexts/GameRevi
 import { REVIEW_ENGINE } from "../constants";
 import { ReviewSummary } from "./ReviewSummary";
 import { EvalGraph } from "./EvalGraph";
+import { MoveTimeGraph } from "./MoveTimeGraph";
 import { SelectedMoveNote } from "./SelectedMoveNote";
 
 const Shell = ({ children, busy = false }: { children: ReactNode; busy?: boolean }) => (
@@ -68,8 +69,20 @@ const Running = ({ progress, cancel }: Pick<GameReviewContextValue, "progress" |
 export const GameReviewSection = ({ className }: { className?: string }) => {
   const reviewState = useGameReview();
   if (!reviewState) return null;
-  const { status, progress, review, start, cancel, retry, players, positionLabels, currentIndex, goToPosition } =
-    reviewState;
+  const {
+    status,
+    progress,
+    review,
+    start,
+    cancel,
+    retry,
+    players,
+    positionLabels,
+    currentIndex,
+    clockTimeline,
+    currentMoveTime,
+    goToPosition,
+  } = reviewState;
 
   let body;
   switch (status) {
@@ -130,6 +143,7 @@ export const GameReviewSection = ({ className }: { className?: string }) => {
             move={currentIndex > 0 ? review.moves[currentIndex - 1] : undefined}
             label={currentIndex > 0 ? positionLabels[currentIndex] : undefined}
             currentIndex={currentIndex}
+            spentMs={currentMoveTime?.spentMs}
           />
         </>
       );
@@ -138,7 +152,18 @@ export const GameReviewSection = ({ className }: { className?: string }) => {
 
   return (
     <div className={cn(className)}>
-      <Shell busy={status === "running"}>{body}</Shell>
+      <Shell busy={status === "running"}>
+        {body}
+        {clockTimeline && (
+          <MoveTimeGraph
+            timeline={clockTimeline}
+            moves={status === "ready" ? review?.moves : undefined}
+            labels={positionLabels}
+            currentIndex={currentIndex}
+            onSelect={goToPosition}
+          />
+        )}
+      </Shell>
     </div>
   );
 };

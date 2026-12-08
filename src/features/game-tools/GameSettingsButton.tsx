@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { Settings2 } from "lucide-react";
+import { Keyboard, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { openKeyboardShortcutsDialog } from "@/components/KeyboardShortcutsDialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { SettingSwitch } from "@/features/settings/components/SettingSwitch";
@@ -52,6 +53,12 @@ const QuickSettings = ({ withFocusMode }: { withFocusMode: boolean }) => {
           label="Coordinates"
           description="Show a to h and 1 to 8 along the edges of the board"
         />
+        <SettingSwitch
+          compact
+          name="blindfoldModeEnabled"
+          label="Blindfold mode"
+          description="Hide pieces on the board for visualization training"
+        />
       </Group>
       <Group title="Moves">
         <SettingSwitch
@@ -59,6 +66,12 @@ const QuickSettings = ({ withFocusMode }: { withFocusMode: boolean }) => {
           name="premovesEnabled"
           label="Premoves"
           description="Make moves while waiting for your opponent"
+        />
+        <SettingSwitch
+          compact
+          name="keyboardMoveInputEnabled"
+          label="Keyboard move input"
+          description="Keep the move text input visible (press M to focus)"
         />
         <SettingSwitch
           compact
@@ -95,6 +108,21 @@ const QuickSettings = ({ withFocusMode }: { withFocusMode: boolean }) => {
           description="Use piece symbols instead of letters in move lists"
         />
       </Group>
+      <div className="border-t border-border pt-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="w-full justify-between px-2 text-xs text-muted-foreground hover:text-foreground"
+          onClick={() => openKeyboardShortcutsDialog()}
+        >
+          <span className="flex items-center gap-2">
+            <Keyboard className="size-3.5" aria-hidden="true" />
+            Keyboard shortcuts
+          </span>
+          <kbd className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-[10px]">?</kbd>
+        </Button>
+      </div>
     </div>
   );
 };

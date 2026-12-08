@@ -5,6 +5,8 @@ import { useChessBoardContext } from "@/features/game/contexts/ChessBoardContext
 import { AnalysisPromotion } from "./AnalysisPromotion";
 import { BotAvatar } from "@/features/play-bots/components/BotAvatar";
 import { useArchiveGame } from "../contexts/ArchiveGameContext";
+import { useGameReview } from "@/features/game-review/contexts/GameReviewContext";
+import { ReviewClock } from "@/features/game-review/components/ReviewClock";
 import { useUser } from "@/hooks/useUser";
 import { boardLabel } from "../utils/announce";
 
@@ -66,16 +68,34 @@ const ArchiveGameBoard = ({
   // Rows follow the board when it's flipped
   const { boardRef, orientation } = useChessBoardContext();
   const { currentNode } = useArchiveGame();
+  const review = useGameReview();
 
   const topSide = orientation === "white" ? "black" : "white";
   const topPlayer = topSide === "white" ? whitePlayer : blackPlayer;
   const bottomPlayer = topSide === "white" ? blackPlayer : whitePlayer;
+
+  const clockFor = (side: "white" | "black") => {
+    const snap = review?.currentClock;
+    const timeline = review?.clockTimeline;
+    if (!snap || !timeline) return undefined;
+    const ms = side === "white" ? snap.whiteMs : snap.blackMs;
+    return (
+      <ReviewClock
+        side={side}
+        ms={ms}
+        active={snap.mover === side}
+        lowTimeMs={timeline.lowTimeMs}
+      />
+    );
+  };
 
   return (
     <BoardLayout
       boardRef={boardRef}
       boardLabel={boardLabel(currentNode)}
       material={{ fen: currentNode.fen, bottom: orientation }}
+      topPlayerClock={clockFor(topSide)}
+      bottomPlayerClock={clockFor(orientation)}
       topPlayer={{
         name: topPlayer.username,
         startingRating: tableGame ? undefined : topPlayer.rating,

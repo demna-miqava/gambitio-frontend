@@ -57,6 +57,8 @@ export interface TableGameState {
   setup: TableSetup;
   /** The moves in SAN (empty in clock-only mode) */
   moves: string[];
+  /** Remaining clock in ms for the mover after each ply (same length as moves) */
+  clocks?: number[];
   /** Turns ended in clock-only mode (moves stand for them otherwise) */
   turns: number;
   /** Whose clock is (or would be) running */
@@ -108,6 +110,7 @@ export const newTableGame = (setup: TableSetup, now: number, id: string): TableG
   createdAt: now,
   setup,
   moves: [],
+  clocks: [],
   turns: 0,
   turn: "white",
   remaining: { white: setup.whiteTime * 1000, black: setup.blackTime * 1000 },
@@ -217,7 +220,20 @@ export const tableGameReducer = (state: TableGameState, action: TableAction): Ta
       } catch {
         return state;
       }
-      const next = { ...switchClocks(state, action.now), moves: [...state.moves, san], turns: state.turns + 1 };
+      const switched = switchClocks(state, action.now);
+      const movedSide = state.turn;
+      const nextClocks =
+        state.clocks && state.clocks.length === state.moves.length
+          ? [...state.clocks, Math.round(switched.remaining[movedSide])]
+          : state.moves.length === 0
+            ? [Math.round(switched.remaining[movedSide])]
+            : undefined;
+      const next: TableGameState = {
+        ...switched,
+        moves: [...state.moves, san],
+        ...(nextClocks !== undefined && { clocks: nextClocks }),
+        turns: state.turns + 1,
+      };
       const decided = positionResult(chess);
       return decided ? end(next, decided, action.now) : next;
     }
@@ -262,6 +278,7 @@ export const tableGameReducer = (state: TableGameState, action: TableAction): Ta
       return {
         ...state,
         moves: state.moves.slice(0, -1),
+        ...(state.clocks && { clocks: state.clocks.slice(0, -1) }),
         turns: state.turns - 1,
         turn: side,
         remaining: { ...state.remaining, [side]: withoutIncrement > 0 ? withoutIncrement : state.remaining[side] },

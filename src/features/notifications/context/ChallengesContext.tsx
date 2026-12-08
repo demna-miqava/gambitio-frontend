@@ -8,6 +8,7 @@ import {
 import { useChallengeMessageHandlers } from "../hooks/useChallengeMessageHandlers";
 import type { ChallengeRef, OutgoingChallenge } from "../types/websocket-messages";
 import { useSeriesUpdates } from "@/features/series/hooks/useSeries";
+import { useMyOpenChallenge } from "@/features/open-challenge/hooks/useOpenChallenge";
 
 type ChallengesContextType = {
   /** Accepts the challenge as shown (its version: changed terms are refused) */
@@ -33,12 +34,16 @@ const ChallengesContext = createContext<ChallengesContextType | undefined>(
 );
 
 export const ChallengesProvider = ({ children }: { children: ReactNode }) => {
-  // A challenge we sent is withdrawn once we are offline, so while one is
-  // waiting the socket stays open even in a tab hidden for long
+  // A challenge we sent (or an active open challenge link) keeps the socket
+  // open even in a hidden tab so we get navigated immediately when accepted
   const [awaitingAnswer, setAwaitingAnswer] = useState(false);
+  const { data: myOpenChallenge } = useMyOpenChallenge();
+  const hasOpenChallenge = myOpenChallenge !== null && myOpenChallenge !== undefined;
 
   // Manage WebSocket connection
-  const { sendMessage, readyState } = useNotificationWebSocket({ keepOpen: awaitingAnswer });
+  const { sendMessage, readyState } = useNotificationWebSocket({
+    keepOpen: awaitingAnswer || hasOpenChallenge,
+  });
 
   // Manage challenge actions (send, cancel, accept, decline)
   const {

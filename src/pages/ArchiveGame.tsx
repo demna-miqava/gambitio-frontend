@@ -15,6 +15,7 @@ import { GameModeProvider } from "@/features/game/modes/GameModeProvider";
 import { GAME_MODES } from "@/features/game/modes/types";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { GameReviewProvider, SaveReviewAccuracy } from "@/features/game-review";
+import { buildGameClockTimeline } from "@/features/game-review/utils/clockTimeline";
 import { ShareGifProvider } from "@/features/share-gif";
 import { ShareLinkProvider } from "@/features/shared-game";
 import { parsePositiveId } from "@/utils/ids";
@@ -66,7 +67,7 @@ const ArchiveGame = () => {
         : gameData.result === "draw"
           ? "1/2-1/2"
           : "*";
-  const headers = {
+  const headers: Record<string, string> = {
     Event: "Gambitio game",
     Date: new Date(gameData.createdAt).toISOString().slice(0, 10).replace(/-/g, "."),
     White: gameData.whitePlayer.username,
@@ -74,7 +75,9 @@ const ArchiveGame = () => {
     WhiteElo: String(gameData.whitePlayer.rating),
     BlackElo: String(gameData.blackPlayer.rating),
     Result: result,
+    ...(gameData.time !== null && { TimeControl: `${gameData.time}+${gameData.increment}` }),
   };
+  const clockTimeline = buildGameClockTimeline(gameData, gameData.numMoves);
 
   const page = (
     <ShareGifProvider game={gameData} viewerId={currentUserId}>
@@ -106,6 +109,7 @@ const ArchiveGame = () => {
             <GameReviewProvider
               storageId={`game:${gameData.id}`}
               autoStart={autoStartReview}
+              clockTimeline={clockTimeline}
               players={{
                 white: gameData.whitePlayer.username,
                 black: gameData.blackPlayer.username,

@@ -5,6 +5,9 @@ interface ClockFaceProps {
   active?: boolean;
   lowTime?: boolean;
   className?: string;
+  /** Defaults to "timer" for live clocks; pass null for static review clocks */
+  role?: "timer" | null;
+  ariaLabel?: string;
 }
 
 /**
@@ -12,9 +15,17 @@ interface ClockFaceProps {
  * muted while it waits, on ink while it runs, and red when the running
  * clock is short of time.
  */
-export const ClockFace = ({ children, active, lowTime, className }: ClockFaceProps) => (
+export const ClockFace = ({
+  children,
+  active,
+  lowTime,
+  className,
+  role = "timer",
+  ariaLabel,
+}: ClockFaceProps) => (
   <span
-    role="timer"
+    role={role ?? undefined}
+    aria-label={ariaLabel}
     // Hooks for the live game's phone layout (index.css), where the clocks
     // are larger and the waiting one is plain figures
     data-active={active || undefined}

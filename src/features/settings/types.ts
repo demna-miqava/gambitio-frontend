@@ -1,4 +1,5 @@
 import type { PaletteId } from "@/constants/palettes";
+import type { BoardThemeId, PieceSetId } from "@/constants/boardPreferences";
 
 export type AllowedFrom = "everyone" | "only_friends" | "nobody";
 export type MessagesAllowedFrom = AllowedFrom;
@@ -25,4 +26,8 @@ export type Settings = {
   /** During a live game, show only the board, the clocks and the game actions */
   focusModeEnabled: boolean;
   colorPalette: PaletteId;
+  pieceSet: PieceSetId;
+  boardTheme: BoardThemeId;
+  blindfoldModeEnabled: boolean;
+  keyboardMoveInputEnabled: boolean;
 };

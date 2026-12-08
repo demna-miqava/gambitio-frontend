@@ -31,17 +31,20 @@ const ImportGame = () => {
   const isGameLoaded = !!pgn;
   // Players from the PGN headers: names for the review summary, and names
   // and ratings for the board's player rows
-  const boardPlayers = useMemo<ImportedPlayers | undefined>(() => {
-    if (!pgn) return undefined;
+  const { boardPlayers, timeControlHeader } = useMemo(() => {
+    if (!pgn) return { boardPlayers: undefined, timeControlHeader: undefined };
     try {
-      const { White, Black, WhiteElo, BlackElo } = parsePgn(pgn).headers;
+      const { White, Black, WhiteElo, BlackElo, TimeControl } = parsePgn(pgn).headers;
       const rating = (elo?: string) => (elo && /^\d+$/.test(elo) ? { rating: Number(elo) } : {});
       return {
-        white: { name: White || "White", ...rating(WhiteElo) },
-        black: { name: Black || "Black", ...rating(BlackElo) },
+        boardPlayers: {
+          white: { name: White || "White", ...rating(WhiteElo) },
+          black: { name: Black || "Black", ...rating(BlackElo) },
+        } as ImportedPlayers,
+        timeControlHeader: TimeControl,
       };
     } catch {
-      return undefined;
+      return { boardPlayers: undefined, timeControlHeader: undefined };
     }
   }, [pgn]);
   const players = useMemo(
@@ -84,9 +87,17 @@ const ImportGame = () => {
       <ArchiveGameProvider pgn={pgn || undefined}>
         <EngineAnalysisProvider>
           {/* Reviews of imported games are cached for the session only */}
-          {isGameLoaded ? <GameReviewProvider players={players} autoStart={autoStartReview}>
+          {isGameLoaded ? (
+            <GameReviewProvider
+              players={players}
+              autoStart={autoStartReview}
+              timeControlHeader={timeControlHeader}
+            >
               {page}
-            </GameReviewProvider> : page}
+            </GameReviewProvider>
+          ) : (
+            page
+          )}
         </EngineAnalysisProvider>
       </ArchiveGameProvider>
     </ChessBoardProvider>

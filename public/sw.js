@@ -1,19 +1,120 @@
 /*
- * Gambitio's service worker. It only handles push notifications: it has no
- * fetch handler, so it never caches or changes what the app loads.
+ * Gambitio's service worker:
+ * 1. Handles push notifications ({ title, body, url, tag }) and notification clicks.
+ * 2. Caches static assets, Stockfish WASM, sounds, and app shell pages so solo
+ *    modes (Table Mode, Bots, Endgame Lab, Coordinates, Board Editor) keep
+ *    working when offline. Never caches /api/* requests.
  *
- * The app registers it when someone turns notifications on (see
- * src/features/push/pushClient.ts). The server sends
- * { title, body, url, tag } (see PushPayload in the backend).
+ * Tested in src/features/push/sw.test.ts (keep all `caches`/`fetch` access
+ * inside event handlers so the unit-test harness can evaluate this file with
+ * only `self` and `navigator`).
  */
 
-self.addEventListener("install", () => {
-  // Nothing to wait for: a new version replaces the old one at once
+const CACHE_PREFIX = "gambitio-offline-";
+const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const PRECACHE_URLS = [
+  "/manifest.webmanifest",
+  "/theme-init.js",
+  "/logo-mark.svg",
+  "/logo-mark.png",
+  "/favicon.png",
+  "/sounds/move.mp3",
+  "/sounds/capture.mp3",
+  "/sounds/game-end.mp3",
+];
+
+function isCacheableAsset(pathname) {
+  return (
+    pathname.startsWith("/assets/") ||
+    pathname.startsWith("/stockfish-") ||
+    pathname.startsWith("/fonts/") ||
+    pathname.startsWith("/sounds/") ||
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/theme-init.js" ||
+    /\.(?:png|svg|ico|woff2?|wasm)$/i.test(pathname)
+  );
+}
+
+self.addEventListener("install", (event) => {
   self.skipWaiting();
+  if (typeof caches === "undefined") return;
+  event.waitUntil(
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => Promise.allSettled(PRECACHE_URLS.map((url) => cache.add(url))))
+      .catch(() => {})
+  );
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    (async () => {
+      if (typeof caches !== "undefined") {
+        const keys = await caches.keys().catch(() => []);
+        await Promise.all(
+          keys
+            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+            .map((key) => caches.delete(key))
+        );
+      }
+      await self.clients.claim();
+    })()
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET" || typeof caches === "undefined") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  // Never cache API calls or the service worker script itself
+  if (url.pathname.startsWith("/api/") || url.pathname === "/sw.js") return;
+
+  // Navigation requests: network-first, falling back to cached page or index.html when offline
+  if (request.mode === "navigate") {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(CACHE_NAME);
+        try {
+          const response = await fetch(request);
+          if (response.ok && (response.headers.get("content-type") || "").includes("text/html")) {
+            cache.put(request, response.clone()).catch(() => {});
+            if (url.pathname === "/" || url.pathname === "/index.html") {
+              cache.put("/index.html", response.clone()).catch(() => {});
+            }
+          }
+          return response;
+        } catch {
+          const cached =
+            (await cache.match(request)) ||
+            (await cache.match("/index.html")) ||
+            (await cache.match("/"));
+          if (cached) return cached;
+          return new Response("Offline — please reconnect to load Gambitio.", {
+            status: 503,
+            headers: { "content-type": "text/plain; charset=utf-8" },
+          });
+        }
+      })()
+    );
+    return;
+  }
+
+  // Immutable assets, Stockfish WASM, sounds, fonts, and icons: cache-first
+  if (isCacheableAsset(url.pathname)) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(CACHE_NAME);
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        const response = await fetch(request);
+        if (response.ok) {
+          cache.put(request, response.clone()).catch(() => {});
+        }
+        return response;
+      })()
+    );
+  }
 });
 
 /**

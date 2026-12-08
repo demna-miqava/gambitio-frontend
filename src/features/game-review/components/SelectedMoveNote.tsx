@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import type { MoveReview } from "../types";
 import { CLASSIFICATION_META } from "../classificationMeta";
 import { toWinPercent } from "../utils/winChance";
+import { formatSpentTime } from "../utils/clockTimeline";
 
 interface SelectedMoveNoteProps {
   /** Review of the move leading to the current position, if it's a game move */
@@ -9,6 +10,8 @@ interface SelectedMoveNoteProps {
   label: string | undefined;
   /** -1 in a variation, 0 at the start */
   currentIndex: number;
+  /** Think time spent on this move, if clocks were recorded */
+  spentMs?: number | null;
 }
 
 const ARTICLE: Record<MoveReview["classification"], string> = {
@@ -20,7 +23,7 @@ const ARTICLE: Record<MoveReview["classification"], string> = {
 };
 
 /** What the review says about the move on the board, including the engine's preferred move. */
-export const SelectedMoveNote = ({ move, label, currentIndex }: SelectedMoveNoteProps) => {
+export const SelectedMoveNote = ({ move, label, currentIndex, spentMs }: SelectedMoveNoteProps) => {
   let content;
   if (currentIndex < 0) {
     content = <span className="text-muted-foreground">You're in a variation. The review covers the moves played in the game.</span>;
@@ -48,6 +51,7 @@ export const SelectedMoveNote = ({ move, label, currentIndex }: SelectedMoveNote
         )}
         <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">
           {move.side === "white" ? "White" : "Black"}'s winning chances: {before}% → {after}%
+          {spentMs != null && ` · ${formatSpentTime(spentMs)} spent`}
         </span>
       </>
     );

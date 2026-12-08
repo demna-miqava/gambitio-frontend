@@ -16,11 +16,12 @@ import { PromotionSelector } from "@/features/game/components/PromotionSelector"
 import { ConnectionBanner } from "./ConnectionBanner";
 import { GiveTimeButton } from "./GiveTimeButton";
 import { useShownLine } from "@/features/game/hooks/useShownLine";
+import { describeMove } from "@/features/game/utils/describeMove";
 import type { PlayerColor } from "@/features/game/types/game.types";
 
 const CurrentGameBoard = () => {
   const { image } = useUser();
-  const { boardRef, turn, color, orientation } = useChessBoardContext();
+  const { boardRef, turn, color, orientation, moves } = useChessBoardContext();
   const {
     game,
     player,
@@ -191,10 +192,17 @@ const CurrentGameBoard = () => {
   );
   // The player is at the bottom unless they flipped the board
   const flipped = orientation !== color;
+  const lastMove = moves[moves.length - 1];
+  const boardLabel = `Chess board, playing as ${color}. ${turn === "white" ? "White" : "Black"} to move.${
+    lastMove
+      ? ` Move ${Math.ceil(moves.length / 2)}, last move: ${describeMove(lastMove.san)}.`
+      : " Starting position."
+  }`;
 
   return (
     <BoardLayout
       boardRef={boardRef}
+      boardLabel={boardLabel}
       material={{ fen: shownLine[shownLine.length - 1], bottom: orientation }}
       topPlayer={flipped ? playerRow : opponentRow}
       bottomPlayer={flipped ? opponentRow : playerRow}

@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { WS_BASE_URL } from "@/constants/apiConfig";
 import { ROUTES } from "@/constants/routes";
-import { QKEY_STUDY_ROOMS } from "@/constants/queryKeys";
+import { QKEY_ACTIVE_GAME, QKEY_STUDY_ROOMS } from "@/constants/queryKeys";
 import { ON_MESSAGE_ONLY, RECONNECT_OPTIONS } from "@/constants/websocket";
 import { useAuthenticatedWebSocket, useSocketReauth } from "@/hooks/useAuthenticatedWebSocket";
 import { useUser } from "@/hooks/useUser";
@@ -44,6 +44,7 @@ export const useStudyRoom = (roomId: number) => {
   const snapshotRef = useRef<StudyRoomSnapshot | null>(null);
   const [notFound, setNotFound] = useState(false);
   const notFoundRef = useRef(false);
+  const blockedInGameRef = useRef(false);
   // Bumped when the board must be put back to the shared position (a move
   // the server refused)
   const [boardResetKey, setBoardResetKey] = useState(0);
@@ -83,9 +84,16 @@ export const useStudyRoom = (roomId: number) => {
   const { sendMessage, readyState, getWebSocket } = useWebSocket(getUrl, {
     ...RECONNECT_OPTIONS,
     ...ON_MESSAGE_ONLY,
-    // A room we can't open stays closed (not a member, or it's gone)
-    shouldReconnect: () => !notFoundRef.current && !leaving.current,
+    // A room we can't open stays closed (not a member, gone, or blocked by an active game)
+    shouldReconnect: (closeEvent) =>
+      !notFoundRef.current && !leaving.current && !blockedInGameRef.current && closeEvent.code !== 4005,
     protocols,
+    onClose: (event) => {
+      if (event.code === 4005) {
+        blockedInGameRef.current = true;
+        void queryClient.invalidateQueries({ queryKey: [QKEY_ACTIVE_GAME] });
+      }
+    },
     // The server sends the whole room on every connect
     onOpen: () => {
       syncPending.current = false;
@@ -107,6 +115,11 @@ export const useStudyRoom = (roomId: number) => {
             return;
           }
           if (code === "STUDY_NOT_FOUND") return leave("You're no longer in this study room");
+          if (code === "IN_GAME") {
+            blockedInGameRef.current = true;
+            void queryClient.invalidateQueries({ queryKey: [QKEY_ACTIVE_GAME] });
+            return;
+          }
           // Chat problems belong to the chat panel; the board is fine
           if (code?.startsWith("CHAT_")) {
             // Closed, or no chat for us here: the panel says so itself

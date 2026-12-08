@@ -22,6 +22,7 @@ import {
   IntroPage,
   Leaderboard,
   NotFoundPage,
+  OpenChallenge,
   Play,
   PlayBots,
   Profile,
@@ -64,6 +65,7 @@ export const AppRoutes = () => {
           <Route path={ROUTES.ENDGAMES} element={<EndgameLab />} />
         </Route>
       )}
+      {!isAuthenticated && <Route path={ROUTES.CHALLENGE} element={<OpenChallenge />} />}
       <Route element={<AppLayout />}>
         <Route path={ROUTES.HOME} element={<Home />} />
         <Route path={ROUTES.PROFILE.ROOT} element={<Profile />}>
@@ -86,6 +88,7 @@ export const AppRoutes = () => {
         <Route path={ROUTES.COORDINATES} element={<Coordinates />} />
         <Route path={ROUTES.TOURNAMENTS} element={<Tournaments />} />
         <Route path={ROUTES.TOURNAMENT} element={<Tournament />} />
+        <Route path={ROUTES.CHALLENGE} element={<OpenChallenge />} />
         {/* Engine, analysis and opening preparation: closed while you're in a live game */}
         <Route element={<FairPlayGate />}>
           <Route path={ROUTES.BOT_GAME} element={<BotGame />} />

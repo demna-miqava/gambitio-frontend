@@ -15,6 +15,7 @@ import { useGameSetup } from "../../GameSetupContext";
 import { useQuickChallenge } from "../../hooks/useQuickChallenge";
 import { OutgoingChallengeCard } from "../OutgoingChallengeCard";
 import { OpponentList } from "../OpponentList";
+import { OpenChallengeLinkCard } from "@/features/open-challenge/components/OpenChallengeLinkCard";
 
 const PAGE_SIZE = 20;
 
@@ -76,6 +77,7 @@ export const Friends = () => {
   return (
     <section className="space-y-4">
       {outgoingChallenge && <OutgoingChallengeCard />}
+      <OpenChallengeLinkCard />
 
       {hasNoFriends ? (
         <NoFriends />

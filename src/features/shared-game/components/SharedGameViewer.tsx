@@ -17,6 +17,9 @@ import { useFlipBoardKey } from "@/features/game/hooks/useFlipBoardKey";
 import { describeMove } from "@/features/game/utils/describeMove";
 import { BotAvatar } from "@/features/play-bots/components/BotAvatar";
 import { OpeningName } from "@/features/openings";
+import { ReviewClock } from "@/features/game-review/components/ReviewClock";
+import { MoveTimeGraph } from "@/features/game-review/components/MoveTimeGraph";
+import { buildGameClockTimeline } from "@/features/game-review/utils/clockTimeline";
 import { formatGameTime } from "@/utils/timeControl";
 import type { StoredGame, StoredGamePlayer } from "@/types";
 import { outcomeText, replayGame, scoreText, sharedGamePgn } from "../sharedGame";
@@ -146,6 +149,27 @@ export const SharedGameViewer = ({ game, signInHref, signUpHref }: SharedGameVie
   const score = scoreText(game.result);
   const facts = gameFacts(game);
   const fensToHere = useMemo(() => line.fens.slice(0, ply + 1), [line.fens, ply]);
+  const clockTimeline = useMemo(() => buildGameClockTimeline(game, last), [game, last]);
+  const currentClock = clockTimeline?.positions[Math.min(ply, clockTimeline.positions.length - 1)] ?? null;
+  const moveLabels = useMemo(
+    () => [
+      "Start",
+      ...line.moves.map((m, i) => `${Math.floor(i / 2) + 1}${i % 2 === 0 ? "." : "..."} ${m.san}`),
+    ],
+    [line.moves]
+  );
+
+  const clockFor = (side: Side) => {
+    if (!currentClock || !clockTimeline) return undefined;
+    return (
+      <ReviewClock
+        side={side}
+        ms={side === "white" ? currentClock.whiteMs : currentClock.blackMs}
+        active={currentClock.mover === side}
+        lowTimeMs={clockTimeline.lowTimeMs}
+      />
+    );
+  };
 
   return (
     <GameLayout
@@ -156,6 +180,8 @@ export const SharedGameViewer = ({ game, signInHref, signUpHref }: SharedGameVie
           material={{ fen, bottom: orientation }}
           topPlayer={playerRow(top)}
           bottomPlayer={playerRow(orientation)}
+          topPlayerClock={clockFor(top)}
+          bottomPlayerClock={clockFor(orientation)}
         />
       }
       sidebar={
@@ -173,6 +199,16 @@ export const SharedGameViewer = ({ game, signInHref, signUpHref }: SharedGameVie
               {facts && <p className="text-xs text-muted-foreground">{facts}</p>}
               <OpeningName fens={fensToHere} className="pt-1" />
             </header>
+
+            {clockTimeline && (
+              <MoveTimeGraph
+                compact
+                timeline={clockTimeline}
+                labels={moveLabels}
+                currentIndex={ply}
+                onSelect={goTo}
+              />
+            )}
 
             <div className="rounded-xl bg-card px-1 lg:rounded-none lg:bg-transparent lg:px-0">
               {last > 0 ? (

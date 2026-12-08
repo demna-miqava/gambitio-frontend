@@ -14,8 +14,10 @@ import { ThemeColorMeta } from "./components/ThemeColorMeta";
 import { reloadOnStaleChunks } from "./utils/reloadOnStaleChunks";
 import { preloadPageFor } from "./routes/pages";
 import { prerenderIsShown, whenReadyToTakeOver } from "./utils/prerender";
+import { registerOfflineServiceWorker } from "./features/push/swRegister";
 
 reloadOnStaleChunks();
+registerOfflineServiceWorker();
 // The page's code downloads while Clerk and the profile status load
 const pageCode = preloadPageFor(window.location.pathname);
 

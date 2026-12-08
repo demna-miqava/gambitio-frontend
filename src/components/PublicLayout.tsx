@@ -6,6 +6,8 @@ import { PublicShell } from "@/components/PublicShell";
 import { GuestSettingsProvider } from "@/features/settings/SettingsContext";
 import { ChessSoundProvider } from "@/features/game/contexts/ChessSoundContext";
 import { publicPageForPath } from "@/seo/publicPages";
+import { KeyboardShortcutsDialog } from "./KeyboardShortcutsDialog";
+import { OfflineBanner } from "./OfflineBanner";
 
 /**
  * Layout route for the tools a visitor can use without an account (signed-in
@@ -18,6 +20,8 @@ export const PublicLayout = () => {
   return (
     <GuestSettingsProvider>
       <ChessSoundProvider>
+        <KeyboardShortcutsDialog />
+        <OfflineBanner />
         <PublicShell page={publicPageForPath(pathname)}>
           <ErrorBoundary scope="page" resetKey={pathname}>
             <Suspense fallback={<FullScreenLoader height="h-[60vh] w-full" />}>

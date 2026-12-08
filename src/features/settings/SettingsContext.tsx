@@ -1,6 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo } from "react";
 import { useTheme } from "@/context/ThemeContext";
 import { isPaletteId } from "@/constants/palettes";
+import {
+  DEFAULT_BOARD_THEME,
+  DEFAULT_PIECE_SET,
+  isBoardThemeId,
+  isPieceSetId,
+} from "@/constants/boardPreferences";
 import { useGetSettings } from "./hooks/useGetSettings";
 import { useUpdateSettings } from "./hooks/useUpdateSettings";
 import type { Settings } from "./types";
@@ -41,6 +47,43 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       setPalette(accountPalette);
     }
   }, [accountPalette, palette, setPalette]);
+
+  // Apply board theme, piece set, and blindfold mode to <html> so every board
+  // updates live and persists across reloads before first paint (theme-init.js).
+  const accountBoardTheme = settings?.data?.boardTheme;
+  const accountPieceSet = settings?.data?.pieceSet;
+  const blindfoldEnabled = settings?.data?.blindfoldModeEnabled ?? false;
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const theme = isBoardThemeId(accountBoardTheme) ? accountBoardTheme : DEFAULT_BOARD_THEME;
+    document.documentElement.dataset.boardTheme = theme;
+    try {
+      localStorage.setItem("boardTheme", JSON.stringify(theme));
+    } catch {
+      // Storage blocked
+    }
+  }, [accountBoardTheme]);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const set = isPieceSetId(accountPieceSet) ? accountPieceSet : DEFAULT_PIECE_SET;
+    document.documentElement.dataset.pieceSet = set;
+    try {
+      localStorage.setItem("pieceSet", JSON.stringify(set));
+    } catch {
+      // Storage blocked
+    }
+  }, [accountPieceSet]);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (blindfoldEnabled) {
+      document.documentElement.dataset.blindfold = "true";
+    } else {
+      delete document.documentElement.dataset.blindfold;
+    }
+  }, [blindfoldEnabled]);
 
   const value = useMemo(
     () => ({

@@ -44,6 +44,8 @@ export interface SaveTableGameBody {
    * returns the one already stored instead of storing it twice
    */
   clientId?: string;
+  /** Remaining clock in ms after each ply */
+  moveClocksMs?: number[];
 }
 
 export interface UnsavedTableGame {
@@ -113,6 +115,7 @@ const tableGameSchema = z
       clockOnly: z.boolean(),
     }),
     moves: z.array(z.string().min(1).max(10)).max(2_000),
+    clocks: z.array(time).max(2_000).optional(),
     turns: z.number().int().nonnegative(),
     turn: side,
     remaining: z.object({ white: time, black: time }),
@@ -143,6 +146,7 @@ const unsavedSchema = z.object({
       z.object({ kind: z.literal("guest"), name }),
       z.object({ kind: z.literal("friend"), userId }),
     ]),
+    moveClocksMs: z.array(z.number().int().nonnegative()).max(2_000).optional(),
   }),
 });
 

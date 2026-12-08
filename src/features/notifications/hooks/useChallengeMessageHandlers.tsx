@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useMessageDispatcher } from "@/hooks/useMessageDispatcher";
-import { QKEY_CHALLENGES } from "@/constants/queryKeys";
+import { QKEY_CHALLENGES, QKEY_MY_OPEN_CHALLENGE } from "@/constants/queryKeys";
 import { NOTIFICATION_MESSAGE_TYPES } from "../constants/websocket-types";
 import ChallengeNotification from "../components/ChallengeNotification";
 import { getGameRoute } from "@/constants/routes";
@@ -274,6 +274,7 @@ export const useChallengeMessageHandlers = ({
       toastsShownRef.current.clear();
       // The server deletes both players' challenges when a game starts
       queryClient.setQueryData<Challenge[]>([QKEY_CHALLENGES], []);
+      queryClient.setQueryData([QKEY_MY_OPEN_CHALLENGE], null);
       invalidateChallenges();
       navigate(getGameRoute(message.data.gameId), { replace: true });
     },

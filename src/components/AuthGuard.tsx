@@ -1,4 +1,4 @@
-import { Navigate, matchPath, useLocation } from "react-router-dom";
+import { Link, Navigate, matchPath, useLocation } from "react-router-dom";
 import { useUser } from "@/hooks/useUser";
 import { FullScreenLoader } from "./FullScreenLoader";
 import { ROUTES } from "@/constants/routes";
@@ -19,7 +19,7 @@ const publicRoutes: string[] = [
  * tools among them have a visitor's version and one inside the app
  * (AppRoutes picks).
  */
-const openRoutes: string[] = [ROUTES.SHARED_GAME, ...PUBLIC_TOOL_PAGES.map((page) => page.path)];
+const openRoutes: string[] = [ROUTES.SHARED_GAME, ROUTES.CHALLENGE, ...PUBLIC_TOOL_PAGES.map((page) => page.path)];
 
 /**
  * The pages a search engine may list (src/seo/publicPages.ts): the landing
@@ -66,6 +66,20 @@ const AuthGuard = ({ children }: { children: React.ReactNode }) => {
           Check your connection and try again.
         </p>
         <Button onClick={() => refetch()}>Retry</Button>
+        <div className="pt-2 text-xs text-muted-foreground">
+          Offline? Practice solo:{" "}
+          <Link to={ROUTES.TOOLS.BOARD_EDITOR} className="font-medium text-primary hover:underline">
+            Board editor
+          </Link>
+          {" · "}
+          <Link to={ROUTES.COORDINATES} className="font-medium text-primary hover:underline">
+            Coordinates
+          </Link>
+          {" · "}
+          <Link to={ROUTES.ENDGAMES} className="font-medium text-primary hover:underline">
+            Endgames
+          </Link>
+        </div>
       </div>
     );
   }

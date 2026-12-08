@@ -3,6 +3,8 @@ import { BoardLayout } from "@/features/game/components/BoardLayout";
 import { useChessBoardContext } from "@/features/game/contexts/ChessBoardContext";
 import { AnalysisPromotion } from "@/features/archive-game/components/AnalysisPromotion";
 import { useArchiveGame } from "@/features/archive-game/contexts/ArchiveGameContext";
+import { useGameReview } from "@/features/game-review/contexts/GameReviewContext";
+import { ReviewClock } from "@/features/game-review/components/ReviewClock";
 import { boardLabel } from "@/features/archive-game/utils/announce";
 import { SideDot } from "@/features/game-review/components/SideDot";
 import type { Side } from "@/features/game-review/types";
@@ -43,6 +45,7 @@ interface ImportGameBoardProps {
 const ImportGameBoard = ({ disabled = false, players = DEFAULT_PLAYERS }: ImportGameBoardProps) => {
   const { boardRef, cgRef, orientation } = useChessBoardContext();
   const { currentNode } = useArchiveGame();
+  const review = useGameReview();
   const showPlayers = useMediaQuery("(min-width: 1024px)");
 
   useEffect(() => {
@@ -59,6 +62,20 @@ const ImportGameBoard = ({ disabled = false, players = DEFAULT_PLAYERS }: Import
     avatar: <SideAvatar side={side} />,
   });
 
+  const clockFor = (side: Side) => {
+    const snap = review?.currentClock;
+    const timeline = review?.clockTimeline;
+    if (!snap || !timeline) return undefined;
+    return (
+      <ReviewClock
+        side={side}
+        ms={side === "white" ? snap.whiteMs : snap.blackMs}
+        active={snap.mover === side}
+        lowTimeMs={timeline.lowTimeMs}
+      />
+    );
+  };
+
   return (
     <BoardLayout
       boardRef={boardRef}
@@ -66,6 +83,8 @@ const ImportGameBoard = ({ disabled = false, players = DEFAULT_PLAYERS }: Import
       {...(showPlayers && {
         topPlayer: row(topSide),
         bottomPlayer: row(bottomSide),
+        topPlayerClock: clockFor(topSide),
+        bottomPlayerClock: clockFor(bottomSide),
         material: { fen: currentNode.fen, bottom: bottomSide },
       })}
     >

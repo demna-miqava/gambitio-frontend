@@ -191,8 +191,10 @@ export function clearAnalysis(root: AnalysisNode, path: NodePath): { root: Analy
  */
 export function markGameMoves(tree: AnalysisNode, game: AnalysisNode): AnalysisNode {
   const gameNext = game.children[0];
+  const clockMs = tree.clockMs ?? game.clockMs;
   return {
     ...tree,
+    ...(clockMs !== undefined && { clockMs }),
     isGameMove: true,
     children: tree.children.map((child) =>
       gameNext && child.move?.uci === gameNext.move?.uci
@@ -222,7 +224,8 @@ export function restoreOnGame(saved: AnalysisNode, game: AnalysisNode): Analysis
             ? restoreOnGame(child, gameNext)
             : markAll(child, false)
         );
-  return { ...saved, isGameMove: true, children };
+  const clockMs = saved.clockMs ?? game.clockMs;
+  return { ...saved, ...(clockMs !== undefined && { clockMs }), isGameMove: true, children };
 }
 
 function markAll(node: AnalysisNode, isGameMove: boolean): AnalysisNode {
