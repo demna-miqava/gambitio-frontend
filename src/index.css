@@ -5,12 +5,14 @@
 
 /*
  * On touch screens, grows the element's hit area to at least 44x44px with
- * an invisible ::after, without changing layout. The element must be
- * positioned (relative/absolute) and not use ::after itself.
+ * an invisible ::before, without changing layout. The element must be
+ * positioned (relative/absolute) and not use ::before itself. (::before,
+ * not ::after, because tab triggers draw their active underline with
+ * ::after; sharing it dragged the underline to the middle of the tab.)
  */
 @utility touch-target {
   @media (pointer: coarse) {
-    &::after {
+    &::before {
       content: "";
       position: absolute;
       top: 50%;
