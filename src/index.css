@@ -734,6 +734,13 @@ html[data-prerender="off"] [data-prerendered] {
 .cg-wrap cg-board square.selected {
   background-color: var(--board-selected);
 }
+/* A queued premove's two squares, in chessground's own colour. Said again
+   here, after the two rules above: they outweigh chessground's rule, so a
+   premove from the square just moved to (or back to the one just left) kept
+   the last move's colour and showed nothing when set or cancelled */
+.cg-wrap cg-board square.current-premove {
+  background-color: rgb(20 30 85 / 0.5);
+}
 .cg-wrap cg-board square.move-dest {
   background: radial-gradient(var(--board-dest) 21%, transparent 22%);
 }

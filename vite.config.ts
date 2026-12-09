@@ -74,8 +74,9 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       // Tests skip CSS by default (imports come back empty); the share-GIF
-      // tests read the piece images out of this one with ?raw
-      css: { include: [/chessground\.merida\.css/] },
+      // tests read the piece images out of the first with ?raw, and the
+      // board highlight test reads the order of the rules in the second
+      css: { include: [/chessground\.merida\.css/, /src\/index\.css/] },
     },
     build: {
       rollupOptions: {
