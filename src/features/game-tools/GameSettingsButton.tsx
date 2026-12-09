@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Keyboard, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { openKeyboardShortcutsDialog } from "@/components/KeyboardShortcutsDialog";
+import { openKeyboardShortcutsDialog } from "@/utils/keyboardShortcuts";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { SettingSwitch } from "@/features/settings/components/SettingSwitch";

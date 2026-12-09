@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { SegmentedRadioGroup, type SegmentedOption } from "@/components/SegmentedRadioGroup";
 import { getChallengeRoute } from "@/constants/routes";
 import type { PlayerColorOption } from "@/types/game.types";
-import { formatTimeControl, formatTimeOdds } from "@/utils/timeControl";
 import { useGameSetup } from "@/features/create-game/GameSetupContext";
 import { TimeControlsSection } from "@/features/create-game/components/TimeControlsSection";
 import { Custom } from "@/features/create-game/components/sections/Custom";
@@ -24,13 +23,12 @@ import {
   type SeriesLength,
   type TimeOdds,
 } from "@/features/create-game/utils/challengePlan";
-import { isMirrorMatch, timedMatchLabel } from "@/features/series/utils/seriesFormat";
 import {
   useCancelOpenChallenge,
   useCreateOpenChallenge,
   useMyOpenChallenge,
 } from "../hooks/useOpenChallenge";
-import type { OpenChallenge } from "@/services/openChallenges";
+import { describeOpenChallengeTerms, openChallengeUrl } from "../utils/openChallengeLink";
 
 const COLOR_CHOICES: SegmentedOption<PlayerColorOption>[] = [
   { value: "white", label: "White" },
@@ -39,37 +37,6 @@ const COLOR_CHOICES: SegmentedOption<PlayerColorOption>[] = [
 ];
 
 const DEFAULT_MATCH_MINUTES = 15;
-
-export const openChallengeUrl = (token: string): string =>
-  `${window.location.origin}${getChallengeRoute(token)}`;
-
-export const describeOpenChallengeTerms = (challenge: OpenChallenge): string => {
-  const timeText =
-    challenge.challengerTime !== null && challenge.challengedTime !== null
-      ? formatTimeOdds(challenge.challengerTime, challenge.challengedTime, challenge.increment)
-      : formatTimeControl(challenge.time, challenge.increment);
-  const formatText =
-    challenge.matchMinutes !== null
-      ? timedMatchLabel(challenge.matchMinutes)
-      : isMirrorMatch(challenge.bestOf)
-        ? "Mirror match"
-        : challenge.bestOf > 1
-          ? `Best of ${challenge.bestOf}`
-          : null;
-  const colorText =
-    challenge.challengerColor === "random"
-      ? "Random colors"
-      : `You play ${challenge.challengerColor}`;
-  return [
-    timeText,
-    challenge.rated ? "Rated" : "Casual",
-    formatText,
-    colorText,
-    challenge.opening?.name ?? null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-};
 
 /**
  * Lets any player create a shareable challenge URL (/challenge/<token>) right

@@ -22,7 +22,7 @@ import {
   useCancelOpenChallenge,
   useOpenChallengeByToken,
 } from "@/features/open-challenge/hooks/useOpenChallenge";
-import { openChallengeUrl } from "@/features/open-challenge/components/OpenChallengeLinkCard";
+import { openChallengeUrl } from "@/features/open-challenge/utils/openChallengeLink";
 import type { OpenChallenge as OpenChallengeData } from "@/services/openChallenges";
 
 const colorForAcceptor = (color: OpenChallengeData["challengerColor"]): string =>

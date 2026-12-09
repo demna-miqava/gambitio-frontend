@@ -7,14 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-
-const OPEN_SHORTCUTS_EVENT = "gambitio:open-shortcuts";
-
-export const openKeyboardShortcutsDialog = () => {
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT));
-  }
-};
+import { OPEN_SHORTCUTS_EVENT } from "@/utils/keyboardShortcuts";
 
 interface ShortcutGroup {
   title: string;
