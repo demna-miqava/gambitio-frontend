@@ -7,17 +7,11 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@clerk/clerk-react";
 import { REDIRECT_PARAM, getSafeRedirect } from "@/routes/redirect";
 import { toast } from "sonner";
-import {
-  syncProfile,
-  checkUsernameAvailability,
-  type ProfileStatusResponse,
-} from "@/services/user";
+import { syncProfile, checkUsernameAvailability } from "@/services/user";
 import { useDebounce } from "@/hooks/useDebounce";
 import type { SignupSkill } from "../types";
-import {
-  QKEY_USERNAME_AVAILABILITY,
-  profileStatusKey,
-} from "@/constants/queryKeys";
+import { QKEY_USERNAME_AVAILABILITY } from "@/constants/queryKeys";
+import { setProfileStatus } from "@/utils/profileStatusCache";
 
 const profileSetupSchema = z.object({
   username: z
@@ -90,10 +84,7 @@ export const useProfileSetup = () => {
     onSuccess: ({ user }) => {
       // Write the new profile straight into the cache: navigating before a
       // refetch finished made AuthGuard bounce /home → /profile-setup → /home
-      queryClient.setQueryData<ProfileStatusResponse>(profileStatusKey(userId), {
-        hasProfile: true,
-        user,
-      });
+      setProfileStatus(queryClient, userId, { hasProfile: true, user });
       toast.success("Profile created");
       // Back to where they were headed before signing up (e.g. a game link)
       navigate(getSafeRedirect(searchParams.get(REDIRECT_PARAM)), { replace: true });

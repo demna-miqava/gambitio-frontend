@@ -1,6 +1,8 @@
 import { createElement, lazy, useState, type ComponentType } from "react";
 import { matchPath } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
+import { REDIRECT_PARAM, getSafeRedirect } from "@/routes/redirect";
+import { mayBeSignedIn } from "@/utils/sessionHint";
 
 type PageModule = { default: ComponentType };
 
@@ -185,6 +187,46 @@ const ROUTE_PAGES: [pattern: string, pages: Page[]][] = [
 export const pagesForPath = (pathname: string): Page[] =>
   ROUTE_PAGES.find(([pattern]) => matchPath(pattern, pathname))?.[1] ?? [];
 
+const SIGNED_IN_REDIRECT_PATHS: string[] = [
+  ROUTES.LANDING,
+  ROUTES.AUTH.SIGN_IN,
+  ROUTES.AUTH.SIGN_UP,
+];
+
+/**
+ * Which route's chunk to fetch up front. A browser that looks signed in
+ * opening "/" (or an auth page) is about to be redirected by AuthGuard, so
+ * preload that destination (usually /home) instead of the landing page.
+ */
+export const preloadPathFor = (
+  pathname: string,
+  search = "",
+  signedInHint: boolean = mayBeSignedIn()
+): string => {
+  if (signedInHint && SIGNED_IN_REDIRECT_PATHS.some((pattern) => matchPath(pattern, pathname) !== null)) {
+    const destination = getSafeRedirect(new URLSearchParams(search).get(REDIRECT_PARAM));
+    return new URL(destination, "https://gambitio.invalid").pathname;
+  }
+  return pathname;
+};
+
+/**
+ * The pages to fetch up front: where the browser is headed (preloadPathFor)
+ * and, when that is somewhere else, the page it opened as well. The sign-in
+ * hint can be wrong (a session that ran out, a profile not set up yet), and
+ * the page asked for is then the one shown.
+ */
+export const pagesToPreload = (
+  pathname: string,
+  search = "",
+  signedInHint: boolean = mayBeSignedIn()
+): Page[] => [
+  ...new Set([
+    ...pagesForPath(preloadPathFor(pathname, search, signedInHint)),
+    ...pagesForPath(pathname),
+  ]),
+];
+
 /**
  * Start downloading the page for the URL the app opens on, before the first
  * render: otherwise its chunk only starts once AuthGuard has waited for
@@ -192,7 +234,7 @@ export const pagesForPath = (pathname: string): Page[] =>
  * Same request as the page's own render (see page()), so nothing loads twice.
  * The promise it returns never rejects.
  */
-export const preloadPageFor = (pathname: string): Promise<unknown> =>
+export const preloadPageFor = (pathname: string, search = ""): Promise<unknown> =>
   // Settles when the code is here, or couldn't be had: the page's own render
   // asks again, and shows what went wrong
-  Promise.allSettled(pagesForPath(pathname).map((p) => p.preload()));
+  Promise.allSettled(pagesToPreload(pathname, search).map((p) => p.preload()));

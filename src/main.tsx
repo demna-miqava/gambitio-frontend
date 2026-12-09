@@ -18,8 +18,8 @@ import { registerOfflineServiceWorker } from "./features/push/swRegister";
 
 reloadOnStaleChunks();
 registerOfflineServiceWorker();
-// The page's code downloads while Clerk and the profile status load
-const pageCode = preloadPageFor(window.location.pathname);
+// The page's code downloads while Clerk initializes
+const pageCode = preloadPageFor(window.location.pathname, window.location.search);
 
 const queryClient = new QueryClient({
   defaultOptions: {

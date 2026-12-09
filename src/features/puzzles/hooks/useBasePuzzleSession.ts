@@ -10,13 +10,9 @@ import type { Puzzle, PuzzleCheckResult } from "../types/puzzle.types";
 import { withPuzzleRating } from "../utils/puzzleRating";
 import { EMPTY_SESSION_STATS, recordSessionResult } from "../utils/sessionStats";
 import { PUZZLE_MESSAGES } from "../constants/puzzle.constants";
-import type { ProfileStatusResponse } from "@/services/user";
+import { setProfileStatus } from "@/utils/profileStatusCache";
 import { useChessBoardContext } from "@/features/game/contexts/ChessBoardContext";
-import {
-  QKEY_USER_PROFILE,
-  QKEY_USER_STATS_SUMMARY,
-  profileStatusKey,
-} from "@/constants/queryKeys";
+import { QKEY_USER_PROFILE, QKEY_USER_STATS_SUMMARY } from "@/constants/queryKeys";
 
 interface UseBasePuzzleSessionOptions {
   onPuzzleSolved?: () => void;
@@ -79,9 +75,8 @@ export const useBasePuzzleSession = (
       outcomes.current.set(puzzleId, result.result);
       if (result.result === "solved") solvedIds.current.add(puzzleId);
       const { attempt: outcome } = result;
-      queryClient.setQueryData<ProfileStatusResponse>(profileStatusKey(userId), (old) =>
-        withPuzzleRating(old, outcome)
-      );
+      // The stored copy too: the next visit starts from it (useUser)
+      setProfileStatus(queryClient, userId, (old) => withPuzzleRating(old, outcome));
       if (outcome.rated) {
         queryClient.invalidateQueries({ queryKey: [QKEY_USER_STATS_SUMMARY] });
         queryClient.invalidateQueries({ queryKey: [QKEY_USER_PROFILE] });

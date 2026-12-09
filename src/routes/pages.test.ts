@@ -14,6 +14,8 @@ import {
   Tournaments,
   isConstrainedConnection,
   pagesForPath,
+  pagesToPreload,
+  preloadPathFor,
 } from "./pages";
 
 describe("pagesForPath", () => {
@@ -37,6 +39,44 @@ describe("pagesForPath", () => {
   it("finds nothing for unknown paths", () => {
     expect(pagesForPath("/nope")).toEqual([]);
     expect(pagesForPath("/game/12/extra")).toEqual([]);
+  });
+});
+
+describe("preloadPathFor", () => {
+  it("preloads /home when a signed-in browser opens the landing or auth pages", () => {
+    expect(preloadPathFor("/", "", true)).toBe("/home");
+    expect(preloadPathFor("/signin", "", true)).toBe("/home");
+    expect(preloadPathFor("/signup/", "", true)).toBe("/home");
+  });
+
+  it("follows a safe redirect_url when signed in", () => {
+    expect(preloadPathFor("/", "?redirect_url=%2Fgame%2F42%3Ftab%3Dchat", true)).toBe("/game/42");
+    expect(preloadPathFor("/signin", "?redirect_url=https://evil.test/", true)).toBe("/home");
+  });
+
+  it("leaves the path alone for signed-out visitors and in-app pages", () => {
+    expect(preloadPathFor("/", "", false)).toBe("/");
+    expect(preloadPathFor("/signin", "", false)).toBe("/signin");
+    expect(preloadPathFor("/game/12", "", true)).toBe("/game/12");
+    expect(preloadPathFor("/editor", "", true)).toBe("/editor");
+  });
+});
+
+describe("pagesToPreload", () => {
+  it("fetches where a signed-in browser is headed, and the page it opened too", () => {
+    // The hint can be wrong (a session that ran out, a profile not set up
+    // yet): the page asked for is then the one shown, and must not wait
+    expect(pagesToPreload("/", "", true)).toEqual([Home, IntroPage]);
+    expect(pagesToPreload("/signin", "?redirect_url=%2Fgame%2F42", true)).toEqual([
+      CurrentGame,
+      ...pagesForPath("/signin"),
+    ]);
+  });
+
+  it("fetches only the page itself otherwise", () => {
+    expect(pagesToPreload("/", "", false)).toEqual([IntroPage]);
+    expect(pagesToPreload("/game/12", "", true)).toEqual([CurrentGame]);
+    expect(pagesToPreload("/home", "", true)).toEqual([Home]);
   });
 });
 
