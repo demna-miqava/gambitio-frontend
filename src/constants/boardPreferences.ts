@@ -1,4 +1,15 @@
-export const BOARD_THEME_IDS = ["wood", "slate", "forest", "ocean", "sand"] as const;
+export const BOARD_THEME_IDS = [
+  "wood",
+  "slate",
+  "forest",
+  "ocean",
+  "sand",
+  "moss",
+  "clay",
+  "obsidian",
+  "cobalt",
+  "espresso",
+] as const;
 export type BoardThemeId = (typeof BOARD_THEME_IDS)[number];
 
 export const PIECE_SET_IDS = ["merida", "cburnett", "alpha", "neo"] as const;
@@ -17,6 +28,11 @@ export const BOARD_THEMES: readonly BoardThemeDefinition[] = [
   { id: "forest", name: "Forest", lightSwatch: "#e6eadb", darkSwatch: "#638559" },
   { id: "ocean", name: "Ocean", lightSwatch: "#dce7ef", darkSwatch: "#4d7899" },
   { id: "sand", name: "Sand", lightSwatch: "#ede2cf", darkSwatch: "#b08e63" },
+  { id: "moss", name: "Club Moss", lightSwatch: "#e6e3d9", darkSwatch: "#4f6d59" },
+  { id: "clay", name: "Terracotta", lightSwatch: "#ede2d8", darkSwatch: "#995f4d" },
+  { id: "obsidian", name: "Obsidian", lightSwatch: "#dbdfe4", darkSwatch: "#57616e" },
+  { id: "cobalt", name: "Prussian", lightSwatch: "#dce4ec", darkSwatch: "#46658c" },
+  { id: "espresso", name: "Espresso", lightSwatch: "#dfd4c5", darkSwatch: "#6e503d" },
 ];
 
 export interface PieceSetDefinition {

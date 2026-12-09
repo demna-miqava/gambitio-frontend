@@ -77,7 +77,7 @@
   --popover-foreground: var(--foreground);
 
   /* The sunken surface (tiles, tracks, chips) and its text */
-  --muted: oklch(0.945 var(--nc) var(--nh));
+  --muted: oklch(0.935 var(--nc) var(--nh));
   --muted-foreground: oklch(0.42 0.014 var(--nh));
   --faint: oklch(0.5 0.012 var(--nh));
   --secondary: var(--muted);
@@ -317,15 +317,15 @@
 
   /* Greys take the palette's neutral hue at --dark-c: none for the default
      palette (plain graphite), a faint tint for the others so each palette
-     keeps its character. Win and loss are muted. */
+     keeps its character. Win and loss stay calm yet scannable. */
 
-  --background: oklch(0.165 var(--dark-c) var(--nh));
+  --background: oklch(0.175 var(--dark-c) var(--nh));
   --foreground: oklch(0.95 var(--dark-c) var(--nh));
-  --card: oklch(0.205 var(--dark-c) var(--nh));
+  --card: oklch(0.218 var(--dark-c) var(--nh));
 
-  --muted: oklch(0.14 var(--dark-c) var(--nh));
-  --muted-foreground: oklch(0.77 var(--dark-c) var(--nh));
-  --faint: oklch(0.66 var(--dark-c) var(--nh));
+  --muted: oklch(0.155 var(--dark-c) var(--nh));
+  --muted-foreground: oklch(0.76 var(--dark-c) var(--nh));
+  --faint: oklch(0.62 var(--dark-c) var(--nh));
   --accent: oklch(0.95 var(--dark-c) var(--nh) / 0.08);
 
   --hover: oklch(0.95 var(--dark-c) var(--nh) / 0.06);
@@ -351,13 +351,13 @@
 
   --destructive: oklch(0.66 0.15 28);
 
-  --win: oklch(0.74 0.07 155);
+  --win: oklch(0.74 0.12 154);
   --win-foreground: oklch(0.2 var(--dark-c) var(--nh));
-  --loss: oklch(0.71 0.085 25);
+  --loss: oklch(0.71 0.13 26);
   --loss-foreground: oklch(0.2 var(--dark-c) var(--nh));
   --draw: oklch(0.72 var(--dark-c) var(--nh));
   --draw-foreground: oklch(0.2 var(--dark-c) var(--nh));
-  --online: oklch(0.72 0.11 150);
+  --online: oklch(0.74 0.14 150);
 
   --warning: oklch(0.8 0.12 80);
   --warning-foreground: oklch(0.2 0.03 80);
@@ -377,17 +377,17 @@
 }
 
 /*
- * Themes (Settings → Interface): Graphite, the default (key "emerald"), and
- * Walnut (key "walnut"). :root/.dark above hold the formulas; a theme is its
- * four numbers (accent hue and chroma, neutral hue and chroma), keyed on
- * <html data-palette="…">, which ThemeContext sets (and the pre-paint script
- * public/theme-init.js, so there's no flash). The keys are stored per
- * account: don't rename them. Accounts with one of the seven palettes that
- * were removed fall back to Graphite (isPaletteId). Swatches and
- * browser-chrome colours in src/constants/palettes.ts mirror these values.
+ * Themes (Settings → Interface): Graphite (key "emerald", default), Club Moss
+ * ("club"), Warm Monolith ("ink"), Obsidian & Brass ("midnight"), Prussian Ink
+ * ("fjord"), and Walnut ("walnut"). :root/.dark above hold the formulas; each
+ * theme sets its accent and neutral hue/chroma, keyed on <html data-palette="…">,
+ * which ThemeContext sets (and the pre-paint script public/theme-init.js, so
+ * there's no flash). The keys are stored per account: don't rename them.
+ * Swatches and browser-chrome colours in src/constants/palettes.ts mirror these
+ * values.
  */
-/* Graphite (the default palette): black buttons and ink links in light
-   mode, white buttons and light links in dark mode */
+/* Graphite (the default palette): ink buttons in light mode, softened stone
+   buttons in dark mode so they don't glare beside the dimmed board */
 :root:not([data-palette]):not(.dark),
 :root[data-palette="emerald"]:not(.dark) {
   --primary: oklch(0.25 0 0);
@@ -400,25 +400,25 @@
 }
 :root:not([data-palette]).dark,
 :root[data-palette="emerald"].dark {
-  --primary: oklch(0.9 0 0);
-  --primary-foreground: oklch(0.18 0 0);
-  --primary-solid: oklch(0.9 0 0);
-  --primary-solid-hover: oklch(0.96 0 0);
-  --primary-solid-foreground: oklch(0.18 0 0);
+  --primary: oklch(0.87 0 0);
+  --primary-foreground: oklch(0.17 0 0);
+  --primary-solid: oklch(0.85 0 0);
+  --primary-solid-hover: oklch(0.92 0 0);
+  --primary-solid-foreground: oklch(0.17 0 0);
   --primary-soft: oklch(1 0 0 / 0.08);
   --brand: oklch(0.3 0 0);
 }
 
-/* Both themes share the warm wooden board (:root). In dark mode the same
-   wood, dimmed, so it doesn't glow against the dark page (and its last-move
-   highlight with it) */
+/* Default wooden board (:root). In dark mode the same wood, dimmed, so it
+   doesn't glow against the dark page (and its last-move highlight with it) */
 .dark {
   --board-light: oklch(74% 0.03 78);
   --board-dark: oklch(46% 0.055 52);
   --board-last-move: oklch(86% 0.16 100 / 0.55);
 }
 
-/* Board themes (Settings -> Board): wood (default), slate, forest, ocean, sand */
+/* Board themes (Settings -> Board): wood (default), slate, forest, ocean,
+   sand, moss, clay, obsidian, cobalt, espresso */
 :root[data-board-theme="slate"] {
   --board-light: oklch(89% 0.012 240);
   --board-dark: oklch(56% 0.035 245);
@@ -463,6 +463,61 @@
   --board-last-move: oklch(86% 0.15 105 / 0.48);
 }
 
+:root[data-board-theme="moss"] {
+  --board-light: oklch(91.5% 0.014 92);
+  --board-dark: oklch(50.5% 0.048 155);
+  --board-last-move: oklch(90% 0.15 96 / 0.54);
+}
+:root[data-board-theme="moss"].dark {
+  --board-light: oklch(79% 0.014 92);
+  --board-dark: oklch(44% 0.044 155);
+  --board-last-move: oklch(84% 0.14 96 / 0.48);
+}
+
+:root[data-board-theme="clay"] {
+  --board-light: oklch(91.8% 0.018 65);
+  --board-dark: oklch(54.5% 0.082 38);
+  --board-last-move: oklch(92% 0.16 98 / 0.58);
+}
+:root[data-board-theme="clay"].dark {
+  --board-light: oklch(80% 0.016 65);
+  --board-dark: oklch(47% 0.074 38);
+  --board-last-move: oklch(86% 0.15 98 / 0.52);
+}
+
+:root[data-board-theme="obsidian"] {
+  --board-light: oklch(90.2% 0.008 252);
+  --board-dark: oklch(48% 0.024 255);
+  --board-last-move: oklch(84% 0.14 82 / 0.56);
+}
+:root[data-board-theme="obsidian"].dark {
+  --board-light: oklch(78.5% 0.008 252);
+  --board-dark: oklch(45% 0.022 255);
+  --board-last-move: oklch(80% 0.14 82 / 0.5);
+}
+
+:root[data-board-theme="cobalt"] {
+  --board-light: oklch(91.5% 0.014 248);
+  --board-dark: oklch(50% 0.072 255);
+  --board-last-move: oklch(88% 0.14 90 / 0.54);
+}
+:root[data-board-theme="cobalt"].dark {
+  --board-light: oklch(79.5% 0.014 248);
+  --board-dark: oklch(45.5% 0.066 255);
+  --board-last-move: oklch(83% 0.13 90 / 0.48);
+}
+
+:root[data-board-theme="espresso"] {
+  --board-light: oklch(87.5% 0.024 75);
+  --board-dark: oklch(46% 0.048 52);
+  --board-last-move: oklch(91% 0.16 98 / 0.6);
+}
+:root[data-board-theme="espresso"].dark {
+  --board-light: oklch(76.5% 0.022 75);
+  --board-dark: oklch(42% 0.044 52);
+  --board-last-move: oklch(85% 0.15 98 / 0.52);
+}
+
 /* Blindfold mode hides pieces on active gameplay/review boards while keeping squares, coordinates & highlights visible */
 :root[data-blindfold="true"] .board-frame .cg-wrap piece {
   opacity: 0 !important;
@@ -477,16 +532,137 @@
   --dark-c: 0;
 }
 
-/* Walnut: greys warmed by the wood, and the dark square's brown as the
-   accent (deep walnut buttons with white text, brown links). Move
-   highlights stay green, which reads on brown wood. */
+/* Club Moss: warm alabaster and deep pine green; forest-obsidian in dark mode */
+:root[data-palette="club"] {
+  --h: 158;
+  --c: 0.085;
+  --nh: 82;
+  --nc: 0.009;
+  --dark-c: 0.012;
+  --hl: 158;
+}
+:root[data-palette="club"]:not(.dark) {
+  --primary: oklch(0.38 0.085 158);
+  --primary-solid: oklch(0.39 0.085 158);
+  --primary-solid-hover: oklch(0.34 0.085 158);
+  --brand: oklch(0.31 0.072 158);
+}
+:root[data-palette="club"].dark {
+  --nh: 155;
+  --primary: oklch(0.77 0.095 158);
+  --primary-solid: oklch(0.48 0.095 158);
+  --primary-solid-hover: oklch(0.53 0.1 158);
+  --primary-soft: oklch(0.77 0.095 158 / 0.12);
+  --brand: oklch(0.32 0.075 158);
+}
+
+/* Warm Monolith: warm stone neutrals with a restrained terracotta CTA accent */
+:root[data-palette="ink"] {
+  --h: 36;
+  --c: 0.115;
+  --nh: 70;
+  --nc: 0.005;
+  --dark-c: 0.006;
+  --hl: 150;
+}
+:root[data-palette="ink"]:not(.dark) {
+  --background: oklch(0.966 0.005 70);
+  --primary: oklch(0.46 0.115 36);
+  --primary-solid: oklch(0.49 0.12 36);
+  --primary-solid-hover: oklch(0.43 0.12 36);
+  --brand: oklch(0.24 0.008 70);
+}
+:root[data-palette="ink"].dark {
+  --nh: 65;
+  --background: oklch(0.18 0.006 65);
+  --card: oklch(0.222 0.007 65);
+  --muted: oklch(0.158 0.005 65);
+  --primary: oklch(0.76 0.11 40);
+  --primary-solid: oklch(0.54 0.125 36);
+  --primary-solid-hover: oklch(0.59 0.13 36);
+  --primary-soft: oklch(0.76 0.11 40 / 0.13);
+  --brand: oklch(0.3 0.01 65);
+}
+
+/* Obsidian & Brass: cool mineral light and midnight-slate dark with antique brass */
+:root[data-palette="midnight"] {
+  --h: 72;
+  --c: 0.1;
+  --nh: 255;
+  --nc: 0.005;
+  --dark-c: 0.014;
+  --hl: 75;
+}
+:root[data-palette="midnight"]:not(.dark) {
+  --background: oklch(0.966 0.005 255);
+  --primary: oklch(0.46 0.095 68);
+  --primary-solid: oklch(0.47 0.095 68);
+  --primary-solid-hover: oklch(0.41 0.095 68);
+  --primary-soft: oklch(0.52 0.1 72 / 0.11);
+  --brand: oklch(0.24 0.022 255);
+}
+:root[data-palette="midnight"].dark {
+  --card: oklch(0.22 0.016 255);
+  --muted: oklch(0.152 0.012 255);
+  --primary: oklch(0.81 0.11 80);
+  --primary-solid: oklch(0.75 0.115 78);
+  --primary-solid-hover: oklch(0.8 0.115 80);
+  --primary-solid-foreground: oklch(0.17 0.016 255);
+  --primary-soft: oklch(0.8 0.11 80 / 0.13);
+  --brand: oklch(0.29 0.024 255);
+}
+
+/* Prussian Ink: cool chalk and deep cobalt blue for crisp contrast beside wood */
+:root[data-palette="fjord"] {
+  --h: 254;
+  --c: 0.12;
+  --nh: 248;
+  --nc: 0.006;
+  --dark-c: 0.016;
+  --hl: 254;
+}
+:root[data-palette="fjord"]:not(.dark) {
+  --primary: oklch(0.42 0.12 254);
+  --primary-solid: oklch(0.43 0.125 254);
+  --primary-solid-hover: oklch(0.38 0.125 254);
+  --brand: oklch(0.32 0.095 254);
+}
+:root[data-palette="fjord"].dark {
+  --nh: 252;
+  --background: oklch(0.178 0.016 252);
+  --card: oklch(0.222 0.018 252);
+  --primary: oklch(0.77 0.105 250);
+  --primary-solid: oklch(0.52 0.135 254);
+  --primary-solid-hover: oklch(0.57 0.14 254);
+  --primary-soft: oklch(0.77 0.105 250 / 0.13);
+  --brand: oklch(0.32 0.095 254);
+}
+
+/* Walnut: warm greys, espresso dark surfaces, and cognac walnut accents.
+   Move highlights stay green, which reads cleanly on brown wood. */
 :root[data-palette="walnut"] {
   --h: 52;
-  --c: 0.07;
+  --c: 0.09;
   --nh: 70;
-  --nc: 0.007;
-  --dark-c: 0.007;
+  --nc: 0.009;
+  --dark-c: 0.011;
   --hl: 150;
+}
+:root[data-palette="walnut"]:not(.dark) {
+  --primary: oklch(0.42 0.088 52);
+  --primary-solid: oklch(0.44 0.09 52);
+  --primary-solid-hover: oklch(0.38 0.09 52);
+  --brand: oklch(0.34 0.072 52);
+}
+:root[data-palette="walnut"].dark {
+  --nh: 58;
+  --background: oklch(0.178 0.011 58);
+  --card: oklch(0.222 0.013 58);
+  --primary: oklch(0.79 0.095 62);
+  --primary-solid: oklch(0.54 0.102 52);
+  --primary-solid-hover: oklch(0.59 0.105 52);
+  --primary-soft: oklch(0.79 0.095 62 / 0.13);
+  --brand: oklch(0.32 0.065 52);
 }
 
 /*

@@ -22,10 +22,14 @@
         window.matchMedia("(prefers-color-scheme: dark)").matches);
     if (dark) document.documentElement.classList.add("dark");
     // Page backgrounds per theme, as in src/constants/palettes.ts (any other
-    // stored palette, from before there were two themes, falls back to emerald)
+    // stored palette falls back to emerald)
     var backgrounds = {
-      emerald: ["#f4f4f4", "#0e0e0e"],
-      walnut: ["#f8f4ef", "#100e0b"],
+      emerald: ["#f4f4f4", "#101010"],
+      club: ["#f7f4ee", "#0c120e"],
+      ink: ["#f6f3f0", "#13110f"],
+      midnight: ["#f1f4f7", "#0c1117"],
+      fjord: ["#f1f5f8", "#0c1218"],
+      walnut: ["#f8f3ee", "#15100c"],
     };
     var palette = read("palette");
     if (!Object.prototype.hasOwnProperty.call(backgrounds, palette)) palette = "emerald";
@@ -33,7 +37,18 @@
     document
       .querySelector('meta[name="theme-color"]')
       .setAttribute("content", backgrounds[palette][dark ? 1 : 0]);
-    var boardThemes = { wood: 1, slate: 1, forest: 1, ocean: 1, sand: 1 };
+    var boardThemes = {
+      wood: 1,
+      slate: 1,
+      forest: 1,
+      ocean: 1,
+      sand: 1,
+      moss: 1,
+      clay: 1,
+      obsidian: 1,
+      cobalt: 1,
+      espresso: 1,
+    };
     var boardTheme = read("boardTheme");
     if (Object.prototype.hasOwnProperty.call(boardThemes, boardTheme)) {
       document.documentElement.dataset.boardTheme = boardTheme;

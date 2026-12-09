@@ -22,38 +22,68 @@ const run = (read: (key: string) => string | null, systemDark: boolean) => {
       querySelector: () => ({ setAttribute: (_name: string, value: string) => (meta.content = value) }),
     }
   );
-  return { dark: classes.includes("dark"), palette: root.dataset.palette, themeColor: meta.content };
+  return {
+    dark: classes.includes("dark"),
+    palette: root.dataset.palette,
+    boardTheme: root.dataset.boardTheme,
+    themeColor: meta.content,
+  };
 };
 
 const stored = (values: Record<string, string>) => (key: string) => values[key] ?? null;
 
 describe("theme-init.js", () => {
-  it("applies the saved theme and palette", () => {
-    expect(run(stored({ theme: '"dark"', palette: '"walnut"' }), false)).toEqual({
+  it("applies the saved theme, palette, and board theme", () => {
+    expect(run(stored({ theme: '"dark"', palette: '"walnut"', boardTheme: '"espresso"' }), false)).toEqual({
       dark: true,
       palette: "walnut",
-      themeColor: "#100e0b",
+      boardTheme: "espresso",
+      themeColor: "#15100c",
     });
-    expect(run(stored({ theme: '"light"' }), true)).toEqual({ dark: false, palette: "emerald", themeColor: "#f4f4f4" });
+    expect(run(stored({ theme: '"dark"', palette: '"midnight"', boardTheme: '"obsidian"' }), false)).toEqual({
+      dark: true,
+      palette: "midnight",
+      boardTheme: "obsidian",
+      themeColor: "#0c1117",
+    });
+    expect(run(stored({ theme: '"light"', palette: '"club"', boardTheme: '"moss"' }), true)).toEqual({
+      dark: false,
+      palette: "club",
+      boardTheme: "moss",
+      themeColor: "#f7f4ee",
+    });
+    expect(run(stored({ theme: '"light"' }), true)).toEqual({
+      dark: false,
+      palette: "emerald",
+      boardTheme: undefined,
+      themeColor: "#f4f4f4",
+    });
   });
 
   it("follows the system theme when storage can't be read", () => {
     const blocked = () => {
       throw new Error("SecurityError");
     };
-    expect(run(blocked, true)).toEqual({ dark: true, palette: "emerald", themeColor: "#0e0e0e" });
+    expect(run(blocked, true)).toEqual({
+      dark: true,
+      palette: "emerald",
+      boardTheme: undefined,
+      themeColor: "#101010",
+    });
   });
 
   it("keeps a good value when the other one is damaged", () => {
     expect(run(stored({ theme: "dark", palette: '"walnut"' }), true)).toEqual({
       dark: true,
       palette: "walnut",
-      themeColor: "#100e0b",
+      boardTheme: undefined,
+      themeColor: "#15100c",
     });
-    expect(run(stored({ theme: '"dark"', palette: "{oops" }), false)).toEqual({
+    expect(run(stored({ theme: '"dark"', palette: "{oops", boardTheme: '"unknown"' }), false)).toEqual({
       dark: true,
       palette: "emerald",
-      themeColor: "#0e0e0e",
+      boardTheme: undefined,
+      themeColor: "#101010",
     });
   });
 });

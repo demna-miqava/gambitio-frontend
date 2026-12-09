@@ -92,7 +92,7 @@ const PaletteSetting = () => {
       <div className="space-y-0.5">
         <p className="text-sm font-medium leading-none">Colours</p>
         <p className="text-sm text-muted-foreground">
-          The theme for the app and the board, in light and dark
+          The colour theme for the app, in light and dark
         </p>
       </div>
       <RadioGroupPrimitive.Root
@@ -102,7 +102,7 @@ const PaletteSetting = () => {
         }
         disabled={!settings}
         aria-label="Colours"
-        className="grid grid-cols-2 gap-2.5"
+        className="grid grid-cols-2 gap-2.5 sm:grid-cols-3"
       >
         {PALETTES.map((option) => (
           <RadioGroupPrimitive.Item
