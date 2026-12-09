@@ -35,6 +35,17 @@ function isCacheableAsset(pathname) {
   );
 }
 
+/**
+ * Files named after their content (Vite's hashed bundles, the versioned
+ * Stockfish build): a cached copy is never out of date. Everything else
+ * cacheable keeps its name when it changes (theme-init.js, the manifest,
+ * icons, sounds, fonts), so a cached copy is served at once and replaced in
+ * the background for next time.
+ */
+function isImmutableAsset(pathname) {
+  return pathname.startsWith("/assets/") || pathname.startsWith("/stockfish-");
+}
+
 self.addEventListener("install", (event) => {
   self.skipWaiting();
   if (typeof caches === "undefined") return;
@@ -57,6 +68,10 @@ self.addEventListener("activate", (event) => {
             .map((key) => caches.delete(key))
         );
       }
+      // Opening the app with this worker stopped, the browser fetches the page
+      // while the worker starts instead of waiting for it (see "navigate" below)
+      const preload = self.registration && self.registration.navigationPreload;
+      if (preload) await preload.enable().catch(() => {});
       await self.clients.claim();
     })()
   );
@@ -76,7 +91,9 @@ self.addEventListener("fetch", (event) => {
       (async () => {
         const cache = await caches.open(CACHE_NAME);
         try {
-          const response = await fetch(request);
+          // The browser's own fetch of the page when it made one (navigation
+          // preload, turned on in "activate"); failing, it fails as fetch does
+          const response = (await event.preloadResponse) || (await fetch(request));
           if (response.ok && (response.headers.get("content-type") || "").includes("text/html")) {
             cache.put(request, response.clone()).catch(() => {});
             if (url.pathname === "/" || url.pathname === "/index.html") {
@@ -100,18 +117,25 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Immutable assets, Stockfish WASM, sounds, fonts, and icons: cache-first
+  // Hashed bundles and the Stockfish build: cache-first. Other static files:
+  // the cached copy now, a fresh one fetched for next time
   if (isCacheableAsset(url.pathname)) {
+    const immutable = isImmutableAsset(url.pathname);
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE_NAME);
         const cached = await cache.match(request);
-        if (cached) return cached;
-        const response = await fetch(request);
-        if (response.ok) {
-          cache.put(request, response.clone()).catch(() => {});
-        }
-        return response;
+        if (cached && immutable) return cached;
+        const fresh = fetch(request).then((response) => {
+          if (response.ok) {
+            event.waitUntil(cache.put(request, response.clone()).catch(() => {}));
+          }
+          return response;
+        });
+        if (!cached) return fresh;
+        // Offline or failing, the cached copy simply stays
+        event.waitUntil(fresh.catch(() => {}));
+        return cached;
       })()
     );
   }
