@@ -23,11 +23,15 @@ vi.mock("@/features/game-review/components/GameReviewSection", () => ({
 }));
 vi.mock("@/features/game-review/contexts/GameReviewContext", () => ({ useGameReview: () => ({ status: "ready" }) }));
 vi.mock("@/features/engine-analysis", () => ({
+  BestMoveArrowToggle: Nothing,
   EngineAnalysisPanel: Nothing,
   formatScore: () => "",
+  useBestMoveArrow: () => {},
   useAnalysis: () => ({
     engineEnabled: false,
     setEngineEnabled: () => {},
+    showBestMoveArrow: true,
+    setShowBestMoveArrow: () => {},
     analysis: { lines: [], fen: "", depth: 0, isAnalyzing: false },
   }),
 }));

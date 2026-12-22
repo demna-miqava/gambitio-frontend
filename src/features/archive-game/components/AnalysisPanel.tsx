@@ -1,7 +1,12 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { BookMarked, ChevronDown, ChevronUp, UsersRound } from "lucide-react";
-import type { Key } from "@lichess-org/chessground/types";
-import { EngineAnalysisPanel, formatScore, useAnalysis } from "@/features/engine-analysis";
+import {
+  BestMoveArrowToggle,
+  EngineAnalysisPanel,
+  formatScore,
+  useAnalysis,
+  useBestMoveArrow,
+} from "@/features/engine-analysis";
 import {
   GameModeMoveControls,
   GameModeMovesList,
@@ -50,7 +55,7 @@ const MobileLineActions = () => {
 };
 
 /** Phone engine header: toggle, current evaluation and depth on one row. */
-const EngineStrip = ({ fen }: { fen: string }) => {
+const EngineStrip = ({ fen, reviewReady }: { fen: string; reviewReady: boolean }) => {
   const { engineEnabled, setEngineEnabled, analysis } = useAnalysis();
   const best = analysis.fen === fen ? analysis.lines[0] : undefined;
 
@@ -74,34 +79,22 @@ const EngineStrip = ({ fen }: { fen: string }) => {
           "Engine"
         )}
       </Label>
-      {engineEnabled && (
-        <span className="ml-auto flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
-          <Loader2
-            className={cn("size-3 animate-spin", !analysis.isAnalyzing && "invisible")}
-            aria-hidden="true"
-          />
-          Depth {analysis.depth}
-        </span>
+      {(engineEnabled || reviewReady) && (
+        <div className="ml-auto flex items-center gap-2">
+          {engineEnabled && (
+            <span className="flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
+              <Loader2
+                className={cn("size-3 animate-spin", !analysis.isAnalyzing && "invisible")}
+                aria-hidden="true"
+              />
+              Depth {analysis.depth}
+            </span>
+          )}
+          <BestMoveArrowToggle available={engineEnabled || reviewReady} />
+        </div>
       )}
     </div>
   );
-};
-
-/** Draws the engine's best move as an arrow on the board. */
-const useBestMoveArrow = (fen: string) => {
-  const { cgRef } = useChessBoardContext();
-  const { engineEnabled, analysis } = useAnalysis();
-  const best = engineEnabled && analysis.fen === fen ? analysis.lines[0]?.pv[0] : undefined;
-
-  useEffect(() => {
-    const cg = cgRef.current;
-    if (!cg) return;
-    cg.setAutoShapes(
-      best
-        ? [{ orig: best.slice(0, 2) as Key, dest: best.slice(2, 4) as Key, brush: "paleBlue" }]
-        : []
-    );
-  }, [cgRef, best]);
 };
 
 /** Expands the single engine line shown while a review is ready to three. */
@@ -164,10 +157,15 @@ export const AnalysisPanel = ({ onLoadAnotherPgn }: { onLoadAnotherPgn?: () => v
   const lineFens = useMemo(() => nodesAlong(root, path).map((node) => node.fen), [root, path]);
   const review = useGameReview();
   const reviewReady = review?.status === "ready";
+  const reviewEval =
+    reviewReady && review.review && review.currentIndex >= 0
+      ? review.review.evals[review.currentIndex]
+      : undefined;
+  const reviewBestMove = reviewEval && reviewEval.type !== "over" ? reviewEval.bestMove : undefined;
   const [showAllMoves, setShowAllMoves] = useState(false);
   const [moreLines, setMoreLines] = useState(false);
   const linesId = useId();
-  useBestMoveArrow(currentNode.fen);
+  useBestMoveArrow(currentNode.fen, reviewBestMove);
   const { flipBoard } = useChessBoardContext();
   useFlipBoardKey(flipBoard);
   // Tailwind's lg. The review is drawn differently on each side of it: only
@@ -189,7 +187,7 @@ export const AnalysisPanel = ({ onLoadAnotherPgn }: { onLoadAnotherPgn?: () => v
       </div>
 
       <div className="order-2 lg:hidden">
-        <EngineStrip fen={currentNode.fen} />
+        <EngineStrip fen={currentNode.fen} reviewReady={reviewReady} />
       </div>
 
       {engineEnabled && (

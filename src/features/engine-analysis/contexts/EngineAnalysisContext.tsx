@@ -23,7 +23,19 @@ interface EngineAnalysisContextValue {
   clearAnalysis: () => void;
   engineEnabled: boolean;
   setEngineEnabled: (value: boolean) => void;
+  showBestMoveArrow: boolean;
+  setShowBestMoveArrow: (value: boolean) => void;
 }
+
+const BEST_MOVE_ARROW_KEY = "gambitio:analysis:bestMoveArrow";
+
+const readBestMoveArrow = () => {
+  try {
+    return localStorage.getItem(BEST_MOVE_ARROW_KEY) !== "false";
+  } catch {
+    return true;
+  }
+};
 
 const defaultAnalysis: EngineAnalysisState = {
   score: 0,
@@ -48,6 +60,16 @@ export const EngineAnalysisProvider = ({
   const [analysis, setAnalysisState] =
     useState<EngineAnalysisState>(defaultAnalysis);
   const [engineEnabled, setEngineEnabled] = useState(defaultEnabled);
+  const [showBestMoveArrow, setShowBestMoveArrowState] = useState(readBestMoveArrow);
+
+  const setShowBestMoveArrow = useCallback((next: boolean) => {
+    setShowBestMoveArrowState(next);
+    try {
+      localStorage.setItem(BEST_MOVE_ARROW_KEY, String(next));
+    } catch {
+      // Kept for this page view only
+    }
+  }, []);
 
   const setAnalysis = useCallback((partial: Partial<EngineAnalysisState>) => {
     setAnalysisState((prev) => {
@@ -66,8 +88,10 @@ export const EngineAnalysisProvider = ({
       clearAnalysis,
       engineEnabled,
       setEngineEnabled,
+      showBestMoveArrow,
+      setShowBestMoveArrow,
     }),
-    [analysis, setAnalysis, clearAnalysis, engineEnabled, setEngineEnabled]
+    [analysis, setAnalysis, clearAnalysis, engineEnabled, setEngineEnabled, showBestMoveArrow, setShowBestMoveArrow]
   );
 
   return (

@@ -11,7 +11,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useAnalysis } from "@/features/engine-analysis";
+import { BestMoveArrowToggle, useAnalysis } from "@/features/engine-analysis";
+import { useGameReview } from "@/features/game-review/contexts/GameReviewContext";
 import { useShareGif } from "@/features/share-gif";
 import { useShareLink } from "@/features/shared-game";
 import { useChessBoardContext } from "@/features/game/contexts/ChessBoardContext";
@@ -67,6 +68,7 @@ interface AnalysisPanelHeaderProps {
 export const AnalysisPanelHeader = ({ onLoadAnotherPgn, className }: AnalysisPanelHeaderProps) => {
   const { copyPgn, downloadPgn, resetAnalysis, hasAnalysis, root } = useArchiveGame();
   const { engineEnabled, setEngineEnabled } = useAnalysis();
+  const reviewReady = useGameReview()?.status === "ready";
   const noMoves = root.children.length === 0;
   const lineActions = useLineActions();
   const { flipBoard } = useChessBoardContext();
@@ -151,7 +153,8 @@ export const AnalysisPanelHeader = ({ onLoadAnotherPgn, className }: AnalysisPan
 
       <span className="mx-1 h-5 w-px shrink-0 bg-border" aria-hidden="true" />
 
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1.5">
+        <BestMoveArrowToggle available={engineEnabled || reviewReady} />
         <Label htmlFor="engine-toggle" className="text-sm font-normal text-muted-foreground">
           Engine
         </Label>

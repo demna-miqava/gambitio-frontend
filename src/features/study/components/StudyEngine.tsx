@@ -2,7 +2,7 @@ import { useId } from "react";
 import { Loader2 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { EngineAnalysisPanel, useAnalysis } from "@/features/engine-analysis";
+import { BestMoveArrowToggle, EngineAnalysisPanel, useAnalysis, useBestMoveArrow } from "@/features/engine-analysis";
 import { cn } from "@/lib/utils";
 
 /**
@@ -22,6 +22,7 @@ export const StudyEngine = ({
 }) => {
   const { engineEnabled, setEngineEnabled, analysis } = useAnalysis();
   const switchId = useId();
+  useBestMoveArrow(fen);
 
   return (
     <div className="space-y-2">
@@ -31,13 +32,16 @@ export const StudyEngine = ({
         </Label>
         <span className="text-xs text-muted-foreground">only for you</span>
         {engineEnabled && (
-          <span className="ml-auto flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
-            <Loader2
-              className={cn("size-3 animate-spin", !analysis.isAnalyzing && "invisible")}
-              aria-hidden="true"
-            />
-            Depth {analysis.depth}
-          </span>
+          <>
+            <span className="ml-auto flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
+              <Loader2
+                className={cn("size-3 animate-spin", !analysis.isAnalyzing && "invisible")}
+                aria-hidden="true"
+              />
+              Depth {analysis.depth}
+            </span>
+            <BestMoveArrowToggle />
+          </>
         )}
         <Switch
           id={switchId}
