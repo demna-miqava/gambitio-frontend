@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Chessground } from "@lichess-org/chessground";
+import { attachKnightArrows } from "@/features/game/utils/knightArrows";
 import type { Api } from "@lichess-org/chessground/api";
 import type { Key } from "@lichess-org/chessground/types";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Copy, Link2, Sparkles } from "lucide-react";
@@ -86,8 +87,10 @@ export const SharedGameViewer = ({ game, signInHref, signUpHref }: SharedGameVie
       animation: { enabled: true, duration: 180 },
       highlight: { lastMove: true, check: true },
     });
+    const detachKnightArrows = attachKnightArrows(cg);
     cgRef.current = cg;
     return () => {
+      detachKnightArrows();
       cg.destroy();
       cgRef.current = null;
     };

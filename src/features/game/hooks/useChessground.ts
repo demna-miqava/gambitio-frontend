@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { Chessground } from "@lichess-org/chessground";
 import type { Api } from "@lichess-org/chessground/api";
 import type { Config } from "@lichess-org/chessground/config";
+import { attachKnightArrows } from "../utils/knightArrows";
 import { attachTouchDragAssist } from "../utils/touchDragAssist";
 import { withBoardSettings, type BoardLook } from "./useBoardSettings";
 
@@ -29,6 +30,7 @@ export const useChessground = (
   const cgRef = useRef<Api | null>(null);
   const pendingDestroyRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const detachDragAssistRef = useRef<(() => void) | null>(null);
+  const detachKnightArrowsRef = useRef<(() => void) | null>(null);
 
   // A layout effect, so the board exists before any child's useEffect runs
   // (effects run child-first) and before the caller's own effects: children
@@ -48,6 +50,8 @@ export const useChessground = (
         pendingDestroyRef.current = null;
         detachDragAssistRef.current?.();
         detachDragAssistRef.current = null;
+        detachKnightArrowsRef.current?.();
+        detachKnightArrowsRef.current = null;
         cgRef.current?.destroy();
         cgRef.current = null;
       }, 0);
@@ -55,6 +59,7 @@ export const useChessground = (
     if (!boardRef.current || cgRef.current) return scheduleDestroy;
     const config = initialConfig();
     cgRef.current = Chessground(boardRef.current, settings ? withBoardSettings(config, settings) : config);
+    detachKnightArrowsRef.current = attachKnightArrows(cgRef.current);
     if (dragAssist) detachDragAssistRef.current = attachTouchDragAssist(cgRef.current);
     return scheduleDestroy;
     // Created once; later changes go through cgRef (settings: below)

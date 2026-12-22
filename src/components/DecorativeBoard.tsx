@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Chessground } from "@lichess-org/chessground";
+import { attachKnightArrows } from "@/features/game/utils/knightArrows";
 import "@lichess-org/chessground/assets/chessground.base.css";
 import "@lichess-org/chessground/assets/chessground.brown.css";
 import "@/assets/pieces/chessground.merida.css";
@@ -34,7 +35,11 @@ export const DecorativeBoard = ({
         autoShapes: [{ orig: "f6", dest: "e4", brush: "green" } as never],
       },
     });
-    return () => cg.destroy();
+    const detachKnightArrows = attachKnightArrows(cg);
+    return () => {
+      detachKnightArrows();
+      cg.destroy();
+    };
   }, [fen, lastMove]);
 
   return (
