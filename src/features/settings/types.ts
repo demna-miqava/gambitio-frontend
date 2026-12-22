@@ -30,4 +30,5 @@ export type Settings = {
   boardTheme: BoardThemeId;
   blindfoldModeEnabled: boolean;
   keyboardMoveInputEnabled: boolean;
+  bestMoveArrowEnabled: boolean;
 };

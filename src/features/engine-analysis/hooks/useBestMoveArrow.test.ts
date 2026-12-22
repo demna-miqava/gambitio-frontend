@@ -1,7 +1,8 @@
-import { act, createElement, type ReactNode } from "react";
+import { act, createElement, useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAnalysisTree } from "@/features/archive-game/hooks/useAnalysisTree";
 import { mountHook } from "@/features/puzzles/testing/mountHook";
+import type { Settings } from "@/features/settings/types";
 import { setStorageAccount } from "@/utils/userStorage";
 import { EngineAnalysisProvider, useAnalysis } from "../contexts/EngineAnalysisContext";
 import { useBestMoveArrow } from "./useBestMoveArrow";
@@ -9,7 +10,18 @@ import { useBestMoveArrow } from "./useBestMoveArrow";
 const mocks = vi.hoisted(() => ({
   setAutoShapes: vi.fn(),
   destroyed: false,
+  optionalSettings: undefined as
+    | { settings: Settings | undefined; updateSettings: { mutate: (patch: Partial<Settings>) => void } }
+    | undefined,
 }));
+
+vi.mock("@/features/settings/SettingsContext", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/settings/SettingsContext")>();
+  return {
+    ...actual,
+    useOptionalSettings: () => mocks.optionalSettings ?? actual.useOptionalSettings(),
+  };
+});
 
 vi.mock("@/features/game/contexts/ChessBoardContext", () => ({
   useChessBoardContext: () => ({
@@ -46,6 +58,7 @@ const makeStorage = () => {
 beforeEach(() => {
   mocks.setAutoShapes.mockReset();
   mocks.destroyed = false;
+  mocks.optionalSettings = undefined;
   setStorageAccount(null);
   vi.stubGlobal("localStorage", makeStorage());
 });
@@ -210,5 +223,56 @@ describe("useBestMoveArrow", () => {
     mocks.destroyed = true;
     await upper.unmount();
     expect(mocks.setAutoShapes).not.toHaveBeenCalled();
+  });
+
+  it("syncs with account Settings when loaded and saves toggles back via updateSettings", async () => {
+    const mutate = vi.fn();
+    let setAccountArrow!: (next: boolean) => void;
+
+    const FakeSettingsWrapper = ({ children }: { children: ReactNode }) => {
+      const [bestMoveArrowEnabled, setBestMoveArrowEnabled] = useState(false);
+      setAccountArrow = setBestMoveArrowEnabled;
+      mocks.optionalSettings = {
+        settings: { bestMoveArrowEnabled } as Settings,
+        updateSettings: {
+          mutate: (patch) => {
+            mutate(patch);
+            if (typeof patch.bestMoveArrowEnabled === "boolean") {
+              setBestMoveArrowEnabled(patch.bestMoveArrowEnabled);
+            }
+          },
+        },
+      };
+      return createElement(EngineAnalysisProvider, { defaultEnabled: false, children });
+    };
+
+    const hook = await mountHook(
+      useBoardBestMoveArrow,
+      { fen: START_FEN, fallbackBestMove: "d2d4" },
+      FakeSettingsWrapper
+    );
+
+    // Account setting starts false -> overrides default localStorage true
+    expect(hook.current.showBestMoveArrow).toBe(false);
+    expect(mocks.setAutoShapes).toHaveBeenLastCalledWith([]);
+
+    // Toggling via BestMoveArrowToggle / setShowBestMoveArrow mutates account settings
+    await act(async () => {
+      hook.current.setShowBestMoveArrow(true);
+    });
+    expect(mutate).toHaveBeenCalledWith({ bestMoveArrowEnabled: true });
+    expect(hook.current.showBestMoveArrow).toBe(true);
+    expect(mocks.setAutoShapes).toHaveBeenLastCalledWith([
+      { orig: "d2", dest: "d4", brush: "paleBlue" },
+    ]);
+
+    // Toggling from /settings updates the board arrow immediately
+    await act(async () => {
+      setAccountArrow(false);
+    });
+    expect(hook.current.showBestMoveArrow).toBe(false);
+    expect(mocks.setAutoShapes).toHaveBeenLastCalledWith([]);
+
+    await hook.unmount();
   });
 });

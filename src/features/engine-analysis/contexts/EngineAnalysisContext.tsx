@@ -6,6 +6,10 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import {
+  BEST_MOVE_ARROW_STORAGE_KEY,
+  useOptionalSettings,
+} from "@/features/settings/SettingsContext";
 import type { EvaluationLine } from "../types";
 
 export interface EngineAnalysisState {
@@ -27,11 +31,9 @@ interface EngineAnalysisContextValue {
   setShowBestMoveArrow: (value: boolean) => void;
 }
 
-const BEST_MOVE_ARROW_KEY = "gambitio:best-move-arrow";
-
 const readBestMoveArrow = () => {
   try {
-    return localStorage.getItem(BEST_MOVE_ARROW_KEY) !== "false";
+    return localStorage.getItem(BEST_MOVE_ARROW_STORAGE_KEY) !== "false";
   } catch {
     return true;
   }
@@ -60,16 +62,28 @@ export const EngineAnalysisProvider = ({
   const [analysis, setAnalysisState] =
     useState<EngineAnalysisState>(defaultAnalysis);
   const [engineEnabled, setEngineEnabled] = useState(defaultEnabled);
-  const [showBestMoveArrow, setShowBestMoveArrowState] = useState(readBestMoveArrow);
+  const settingsCtx = useOptionalSettings();
+  const accountBestMoveArrow = settingsCtx?.settings?.bestMoveArrowEnabled;
+  const [localShowBestMoveArrow, setLocalShowBestMoveArrow] = useState(readBestMoveArrow);
+  const showBestMoveArrow =
+    typeof accountBestMoveArrow === "boolean" ? accountBestMoveArrow : localShowBestMoveArrow;
+  const hasAccountSettings = Boolean(settingsCtx?.settings);
+  const updateSettings = settingsCtx?.updateSettings;
 
-  const setShowBestMoveArrow = useCallback((next: boolean) => {
-    setShowBestMoveArrowState(next);
-    try {
-      localStorage.setItem(BEST_MOVE_ARROW_KEY, String(next));
-    } catch {
-      // Kept for this page view only
-    }
-  }, []);
+  const setShowBestMoveArrow = useCallback(
+    (next: boolean) => {
+      setLocalShowBestMoveArrow(next);
+      try {
+        localStorage.setItem(BEST_MOVE_ARROW_STORAGE_KEY, String(next));
+      } catch {
+        // Kept for this page view only
+      }
+      if (hasAccountSettings && updateSettings) {
+        updateSettings.mutate({ bestMoveArrowEnabled: next });
+      }
+    },
+    [hasAccountSettings, updateSettings]
+  );
 
   const setAnalysis = useCallback((partial: Partial<EngineAnalysisState>) => {
     setAnalysisState((prev) => {

@@ -27,6 +27,8 @@ const SettingsContext = createContext<SettingsContextType | undefined>(
   undefined
 );
 
+export const BEST_MOVE_ARROW_STORAGE_KEY = "gambitio:best-move-arrow";
+
 export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const { data: settings, isError, refetch } = useGetSettings();
   const loadFailed = isError && !settings;
@@ -53,6 +55,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const accountBoardTheme = settings?.data?.boardTheme;
   const accountPieceSet = settings?.data?.pieceSet;
   const blindfoldEnabled = settings?.data?.blindfoldModeEnabled ?? false;
+  const accountBestMoveArrow = settings?.data?.bestMoveArrowEnabled;
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -84,6 +87,15 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
       delete document.documentElement.dataset.blindfold;
     }
   }, [blindfoldEnabled]);
+
+  useEffect(() => {
+    if (typeof accountBestMoveArrow !== "boolean") return;
+    try {
+      localStorage.setItem(BEST_MOVE_ARROW_STORAGE_KEY, String(accountBestMoveArrow));
+    } catch {
+      // Storage blocked
+    }
+  }, [accountBestMoveArrow]);
 
   const value = useMemo(
     () => ({
@@ -126,4 +138,9 @@ export function useSettings() {
   }
 
   return context;
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useOptionalSettings() {
+  return useContext(SettingsContext);
 }

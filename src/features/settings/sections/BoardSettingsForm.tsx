@@ -116,6 +116,11 @@ export const BoardSettingsForm = () => {
           description="Highlight the last move played on the board"
         />
         <SettingSwitch
+          name="bestMoveArrowEnabled"
+          label="Show best-move arrow"
+          description="Draw the top move as an arrow on the board during engine analysis and game review"
+        />
+        <SettingSwitch
           name="soundsEnabled"
           label="Play sounds"
           description="Play sound effects for moves and game events"
