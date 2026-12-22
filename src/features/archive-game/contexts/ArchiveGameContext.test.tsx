@@ -80,4 +80,27 @@ describe("a promotion waiting for its piece on an analysis board", () => {
     expect(game.current.root.children.map((c) => c.move?.san)).toEqual(["Kb1", "a8=Q"]);
     await game.unmount();
   });
+
+  it("playUciAt normalizes uppercase promotion UCI and ignores invalid paths or illegal UCI moves", async () => {
+    const game = await open();
+    await act(async () => game.current.goForward());
+    expect(game.current.currentNode.move?.san).toBe("Kb1");
+    const pathAtKb1 = game.current.path;
+
+    // Broken path must not fall back to root or corrupt `path`
+    await act(async () => game.current.playUciAt(["missing-node"], "a7a8q"));
+    expect(game.current.path).toEqual(pathAtKb1);
+    expect(game.current.currentNode.move?.san).toBe("Kb1");
+    expect(game.current.root.children.map((c) => c.move?.san)).toEqual(["Kb1"]);
+
+    // Illegal or malformed UCI at a valid path leaves position untouched
+    await act(async () => game.current.playUciAt([], "e2e4"));
+    await act(async () => game.current.playUciAt([], "(none)"));
+    expect(game.current.path).toEqual(pathAtKb1);
+
+    // Uppercase promotion piece is accepted
+    await act(async () => game.current.playUciAt([], "A7A8N"));
+    expect(game.current.currentNode.move?.san).toBe("a8=N");
+    await game.unmount();
+  });
 });

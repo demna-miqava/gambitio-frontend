@@ -104,11 +104,13 @@ describe("isKnightMove", () => {
     }
   });
 
-  it("rejects straight, diagonal, same-square, and non-knight vectors", () => {
-    const nonKnight: Key[] = ["e4", "e5", "e6", "f5", "g6", "h4", "b5", "g7"];
+  it("rejects straight, diagonal, same-square, off-board 'a0', and non-knight vectors", () => {
+    const nonKnight: Key[] = ["e4", "e5", "e6", "f5", "g6", "h4", "b5", "g7", "a0"];
     for (const dest of nonKnight) {
       expect(isKnightMove("e4", dest)).toBe(false);
     }
+    expect(isKnightMove("a0", "b2")).toBe(false);
+    expect(isKnightMove("b2", "a0")).toBe(false);
   });
 });
 
@@ -232,7 +234,43 @@ describe("attachKnightArrows", () => {
     expect(takeRecords).toHaveBeenCalledTimes(1);
 
     detach();
-    expect(disconnect).toHaveBeenCalledTimes(1);
+    // Disconnects once during initial target binding and once on detach
+    expect(disconnect).toHaveBeenCalledTimes(2);
+  });
+
+  it("observes wrap without subtree and rebinds to new SVG groups on board flip (redrawAll)", () => {
+    const { cg, observe, triggerMutation } = setupDom("white");
+    const m = 10 / 64;
+    attachKnightArrows(cg);
+
+    const wrap = cg.state.dom.elements.wrap;
+    expect(observe).toHaveBeenCalledWith(wrap, { childList: true });
+    expect(observe).not.toHaveBeenCalledWith(wrap, { childList: true, subtree: true });
+
+    // Simulate Chessground's redrawAll() on board flip to black
+    const flippedShapes = createFakeEl("svg");
+    const flippedShapesG = flippedShapes.appendChild(createFakeEl("g"));
+    const flippedBelow = createFakeEl("svg");
+    const flippedBelowG = flippedBelow.appendChild(createFakeEl("g"));
+    const knightGroup = flippedShapesG.appendChild(
+      createFakeEl("g", { cgHash: "640,640,g1,f3,paleBlue" })
+    );
+    knightGroup.appendChild(makeChessgroundLine([-2.5, -3.5], [-1.5, -1.5], m));
+
+    cg.state.orientation = "black";
+    cg.state.dom.elements.shapes = flippedShapes as unknown as SVGElement;
+    cg.state.dom.elements.shapesBelow = flippedBelow as unknown as SVGElement;
+
+    observe.mockClear();
+    triggerMutation();
+
+    expect(observe).toHaveBeenCalledWith(wrap, { childList: true });
+    expect(observe).toHaveBeenCalledWith(flippedShapesG, { childList: true, subtree: true });
+    expect(observe).toHaveBeenCalledWith(flippedBelowG, { childList: true, subtree: true });
+    expect(knightGroup.children[0].tagName).toBe("path");
+    expect(knightGroup.children[0].getAttribute("d")).toBe(
+      `M -2.5 -3.5 L -2.5 -1.5 L ${-1.5 - m} -1.5`
+    );
   });
 
   it("preserves shortened margins when multiple arrows share a destination and rewrites dynamically added arrows", () => {

@@ -1,16 +1,24 @@
 import { act, createElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useAnalysisTree } from "@/features/archive-game/hooks/useAnalysisTree";
 import { mountHook } from "@/features/puzzles/testing/mountHook";
+import { setStorageAccount } from "@/utils/userStorage";
 import { EngineAnalysisProvider, useAnalysis } from "../contexts/EngineAnalysisContext";
 import { useBestMoveArrow } from "./useBestMoveArrow";
 
 const mocks = vi.hoisted(() => ({
   setAutoShapes: vi.fn(),
+  destroyed: false,
 }));
 
 vi.mock("@/features/game/contexts/ChessBoardContext", () => ({
   useChessBoardContext: () => ({
-    cgRef: { current: { setAutoShapes: mocks.setAutoShapes } },
+    cgRef: {
+      current: {
+        setAutoShapes: mocks.setAutoShapes,
+        state: { dom: { get destroyed() { return mocks.destroyed; } } },
+      },
+    },
   }),
 }));
 
@@ -20,6 +28,10 @@ const OTHER_FEN = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1";
 const makeStorage = () => {
   const store = new Map<string, string>();
   return {
+    get length() {
+      return store.size;
+    },
+    key: (index: number) => Array.from(store.keys())[index] ?? null,
     getItem: (key: string) => store.get(key) ?? null,
     setItem: (key: string, value: string) => {
       store.set(key, value);
@@ -33,10 +45,13 @@ const makeStorage = () => {
 
 beforeEach(() => {
   mocks.setAutoShapes.mockReset();
+  mocks.destroyed = false;
+  setStorageAccount(null);
   vi.stubGlobal("localStorage", makeStorage());
 });
 
 afterEach(() => {
+  setStorageAccount(null);
   vi.unstubAllGlobals();
 });
 
@@ -156,5 +171,44 @@ describe("useBestMoveArrow", () => {
     ]);
 
     await hook.unmount();
+  });
+
+  it("keeps the saved toggle preference when a signed-in user opens useAnalysisTree", async () => {
+    setStorageAccount("user_a");
+    const first = await mountWithEngine(START_FEN);
+    await act(async () => {
+      first.current.setShowBestMoveArrow(false);
+    });
+    await first.unmount();
+
+    // ArchiveGameProvider (useAnalysisTree) wraps EngineAnalysisProvider and drops legacy
+    // "gambitio:analysis:*" keys during its initial render before EngineAnalysisProvider mounts
+    const TreeOuterWrapper = ({ children }: { children: ReactNode }) => {
+      useAnalysisTree({ storageKey: "board" });
+      return createElement(EngineAnalysisProvider, { defaultEnabled: true, children });
+    };
+    const second = await mountHook(useAnalysis, undefined, TreeOuterWrapper);
+    expect(second.current.showBestMoveArrow).toBe(false);
+    await second.unmount();
+  });
+
+  it("ignores malformed or non-move UCI strings, normalizes uppercase UCI, and skips cleanup on destroyed boards", async () => {
+    const invalid = await mountWithEngine(START_FEN, false, "(none)");
+    expect(mocks.setAutoShapes).toHaveBeenLastCalledWith([]);
+    await invalid.unmount();
+
+    const sameSquare = await mountWithEngine(START_FEN, false, "e4e4");
+    expect(mocks.setAutoShapes).toHaveBeenLastCalledWith([]);
+    await sameSquare.unmount();
+
+    const upper = await mountWithEngine(START_FEN, false, "G1F3");
+    expect(mocks.setAutoShapes).toHaveBeenLastCalledWith([
+      { orig: "g1", dest: "f3", brush: "paleBlue" },
+    ]);
+
+    mocks.setAutoShapes.mockClear();
+    mocks.destroyed = true;
+    await upper.unmount();
+    expect(mocks.setAutoShapes).not.toHaveBeenCalled();
   });
 });

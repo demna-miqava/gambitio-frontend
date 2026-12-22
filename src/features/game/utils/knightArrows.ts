@@ -7,6 +7,7 @@ const LINE_GEOMETRY_ATTRS = new Set(["x1", "y1", "x2", "y2"]);
 
 /** Whether the vector from `orig` to `dest` is a knight's L-jump (2×1 or 1×2). */
 export const isKnightMove = (orig: Key, dest: Key): boolean => {
+  if (!SQUARE_RE.test(orig) || !SQUARE_RE.test(dest)) return false;
   const df = Math.abs(dest.charCodeAt(0) - orig.charCodeAt(0));
   const dr = Math.abs(Number(dest[1]) - Number(orig[1]));
   return (df === 1 && dr === 2) || (df === 2 && dr === 1);
@@ -112,18 +113,44 @@ export const attachKnightArrows = (cg: Api): (() => void) => {
   const wrap = cg?.state?.dom?.elements?.wrap;
   if (!wrap || !cg.state.drawable?.visible) return () => {};
 
-  const rewrite = () => {
-    const { elements, bounds } = cg.state.dom;
-    const roots = [elements.shapes, elements.shapesBelow].filter(Boolean) as SVGElement[];
-    if (roots.length === 0) return;
+  let initialized = false;
+  let observedGroups: Element[] = [];
 
-    const rect = bounds();
+  const getShapeGroups = (): Element[] => {
+    const { shapes, shapesBelow } = cg.state.dom.elements;
+    return [shapes?.querySelector("g"), shapesBelow?.querySelector("g")].filter(
+      (g): g is SVGGElement => Boolean(g)
+    );
+  };
+
+  const syncObserved = (groups: Element[]) => {
+    if (
+      initialized &&
+      groups.length === observedGroups.length &&
+      groups.every((g, i) => g === observedGroups[i])
+    ) {
+      return;
+    }
+    initialized = true;
+    observer.disconnect();
+    // Direct childList on wrap catches redrawAll() (board flip) without firing on cg-board updates
+    observer.observe(wrap, { childList: true });
+    for (const group of groups) {
+      observer.observe(group, { childList: true, subtree: true });
+    }
+    observedGroups = groups;
+  };
+
+  const rewrite = () => {
+    const groups = getShapeGroups();
+    syncObserved(groups);
+    if (groups.length === 0) return;
+
+    const rect = cg.state.dom.bounds();
     const { orientation } = cg.state;
     let mutated = false;
 
-    for (const svg of roots) {
-      const group = svg.querySelector("g");
-      if (!group) continue;
+    for (const group of groups) {
       for (const child of Array.from(group.children)) {
         const hash = child.getAttribute("cgHash");
         if (!hash) continue;
@@ -143,10 +170,10 @@ export const attachKnightArrows = (cg: Api): (() => void) => {
   };
 
   const observer = new MutationObserver(rewrite);
-  observer.observe(wrap, { childList: true, subtree: true });
   rewrite();
 
   return () => {
     observer.disconnect();
+    observedGroups = [];
   };
 };

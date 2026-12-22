@@ -27,7 +27,7 @@ interface EngineAnalysisContextValue {
   setShowBestMoveArrow: (value: boolean) => void;
 }
 
-const BEST_MOVE_ARROW_KEY = "gambitio:analysis:bestMoveArrow";
+const BEST_MOVE_ARROW_KEY = "gambitio:best-move-arrow";
 
 const readBestMoveArrow = () => {
   try {

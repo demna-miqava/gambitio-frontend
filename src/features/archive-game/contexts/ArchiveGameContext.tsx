@@ -229,21 +229,23 @@ export const ArchiveGameProvider = ({
 
   const playUciAt = useCallback(
     (atPath: NodePath, uci: string) => {
-      if (uci.length < 4) return;
-      const node = Tree.nodeAt(root, atPath);
-      const chess = Tree.chessAt(node);
+      const normalized = uci.trim().toLowerCase();
+      if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(normalized)) return;
+      const nodes = Tree.nodesAlong(root, atPath);
+      if (nodes.length !== atPath.length + 1) return;
+      const chess = Tree.chessAt(nodes[nodes.length - 1]!);
       try {
         const move = chess.move({
-          from: uci.slice(0, 2),
-          to: uci.slice(2, 4),
-          ...(uci[4] ? { promotion: uci[4] } : {}),
+          from: normalized.slice(0, 2),
+          to: normalized.slice(2, 4),
+          ...(normalized[4] ? { promotion: normalized[4] } : {}),
         });
         addMove(move, atPath);
       } catch {
-        syncBoardTo(currentNode);
+        // Illegal move at target node: leave current position and board untouched
       }
     },
-    [root, currentNode, addMove, syncBoardTo]
+    [root, addMove]
   );
 
   // Same path as a board move: variations, promotion picker / auto-queen
