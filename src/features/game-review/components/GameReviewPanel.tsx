@@ -82,6 +82,7 @@ export const GameReviewPanel = ({ className }: { className?: string }) => {
     clockTimeline,
     currentMoveTime,
     goToPosition,
+    playBestMove,
   } = state;
   const ready = status === "ready" && review !== null;
   const hasClocks = clockTimeline !== null;
@@ -209,6 +210,7 @@ export const GameReviewPanel = ({ className }: { className?: string }) => {
               label={currentIndex > 0 ? positionLabels[currentIndex] : undefined}
               currentIndex={currentIndex}
               spentMs={currentMoveTime?.spentMs}
+              onPlayBest={playBestMove}
             />
           );
           break;

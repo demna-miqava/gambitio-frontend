@@ -82,6 +82,7 @@ export const GameReviewSection = ({ className }: { className?: string }) => {
     clockTimeline,
     currentMoveTime,
     goToPosition,
+    playBestMove,
   } = reviewState;
 
   let body;
@@ -144,6 +145,7 @@ export const GameReviewSection = ({ className }: { className?: string }) => {
             label={currentIndex > 0 ? positionLabels[currentIndex] : undefined}
             currentIndex={currentIndex}
             spentMs={currentMoveTime?.spentMs}
+            onPlayBest={playBestMove}
           />
         </>
       );

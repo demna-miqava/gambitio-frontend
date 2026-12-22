@@ -51,6 +51,8 @@ interface ArchiveGameContextValue {
 
   /** Plays a UCI move (e.g. from an engine line) from the current position */
   playUci: (uci: string) => void;
+  /** Plays a UCI move from a specific node path (creating or jumping into a variation) */
+  playUciAt: (atPath: NodePath, uci: string) => void;
   /** Plays a typed move ("Nf3", "e2e4") like a board move. Returns an error message, or null. */
   submitTypedMove: (text: string) => string | null;
   promoteVariation: () => void;
@@ -225,6 +227,25 @@ export const ArchiveGameProvider = ({
     [play]
   );
 
+  const playUciAt = useCallback(
+    (atPath: NodePath, uci: string) => {
+      if (uci.length < 4) return;
+      const node = Tree.nodeAt(root, atPath);
+      const chess = Tree.chessAt(node);
+      try {
+        const move = chess.move({
+          from: uci.slice(0, 2),
+          to: uci.slice(2, 4),
+          ...(uci[4] ? { promotion: uci[4] } : {}),
+        });
+        addMove(move, atPath);
+      } catch {
+        syncBoardTo(currentNode);
+      }
+    },
+    [root, currentNode, addMove, syncBoardTo]
+  );
+
   // Same path as a board move: variations, promotion picker / auto-queen
   const submitTypedMove = useCallback(
     (text: string) => {
@@ -314,6 +335,7 @@ export const ArchiveGameProvider = ({
       goTo,
       backToMainLine,
       playUci,
+      playUciAt,
       submitTypedMove,
       promoteVariation,
       deleteVariation,
@@ -339,6 +361,7 @@ export const ArchiveGameProvider = ({
       goTo,
       backToMainLine,
       playUci,
+      playUciAt,
       submitTypedMove,
       deleteVariation,
       resetAnalysis,

@@ -72,8 +72,8 @@ export const useAnalysisTree = ({ pgn, storageKey }: UseAnalysisTreeOptions = {}
   const currentNode = nodes[nodes.length - 1]!;
 
   const addMove = useCallback(
-    (move: Move) => {
-      const result = Tree.addMove(root, path, move);
+    (move: Move, atPath: NodePath = path) => {
+      const result = Tree.addMove(root, atPath, move);
       setRoot(result.root);
       setPath(result.path);
       return result.path;

@@ -12,6 +12,8 @@ interface SelectedMoveNoteProps {
   currentIndex: number;
   /** Think time spent on this move, if clocks were recorded */
   spentMs?: number | null;
+  /** Play the suggested best move as a variation from the position before `move` */
+  onPlayBest?: () => void;
 }
 
 const ARTICLE: Record<MoveReview["classification"], string> = {
@@ -23,7 +25,7 @@ const ARTICLE: Record<MoveReview["classification"], string> = {
 };
 
 /** What the review says about the move on the board, including the engine's preferred move. */
-export const SelectedMoveNote = ({ move, label, currentIndex, spentMs }: SelectedMoveNoteProps) => {
+export const SelectedMoveNote = ({ move, label, currentIndex, spentMs, onPlayBest }: SelectedMoveNoteProps) => {
   let content;
   if (currentIndex < 0) {
     content = <span className="text-muted-foreground">You're in a variation. The review covers the moves played in the game.</span>;
@@ -46,7 +48,20 @@ export const SelectedMoveNote = ({ move, label, currentIndex, spentMs }: Selecte
         {move.bestMoveSan && (
           <>
             {" "}
-            Best was <span className="font-medium">{move.bestMoveSan}</span>.
+            Best was{" "}
+            {onPlayBest && move.bestMoveUci ? (
+              <button
+                type="button"
+                onClick={onPlayBest}
+                title={`Play ${move.bestMoveSan} as a variation`}
+                className="cursor-pointer rounded-xs font-medium text-foreground underline decoration-muted-foreground/50 underline-offset-2 transition-colors hover:text-primary hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {move.bestMoveSan}
+              </button>
+            ) : (
+              <span className="font-medium">{move.bestMoveSan}</span>
+            )}
+            .
           </>
         )}
         <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">

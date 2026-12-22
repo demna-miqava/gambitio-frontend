@@ -96,6 +96,19 @@ describe("review components", () => {
     );
   });
 
+  test("verdict and mobile note: clicking the suggested best move calls onPlayBest", () => {
+    const onPlayBest = vi.fn();
+    const verdictButtons = buttonsIn(VerdictLine({ move: review.moves[5], label: labels[6], currentIndex: 6, onPlayBest }));
+    expect(verdictButtons).toHaveLength(1);
+    verdictButtons[0]!.props.onClick();
+    expect(onPlayBest).toHaveBeenCalledTimes(1);
+
+    const mobileButtons = buttonsIn(SelectedMoveNote({ move: review.moves[5], label: labels[6], currentIndex: 6, onPlayBest }));
+    expect(mobileButtons).toHaveLength(1);
+    mobileButtons[0]!.props.onClick();
+    expect(onPlayBest).toHaveBeenCalledTimes(2);
+  });
+
   test("compact graph drops the readout row and keeps the slider", () => {
     const html = renderToStaticMarkup(
       <EvalGraph compact evals={review.evals} moves={review.moves} labels={labels} currentIndex={6} onSelect={() => {}} />

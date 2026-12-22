@@ -13,6 +13,8 @@ interface VerdictLineProps {
   currentIndex: number;
   /** Think time spent on this move, if clocks were recorded */
   spentMs?: number | null;
+  /** Play the suggested best move as a variation from the position before `move` */
+  onPlayBest?: () => void;
 }
 
 const VERDICT: Record<MoveClassification, string> = {
@@ -28,7 +30,7 @@ const VERDICT: Record<MoveClassification, string> = {
  * Blunder. Best was Nc6." and the mover's winning chances before → after.
  * Announced politely as you step through the game.
  */
-export const VerdictLine = ({ move, label, currentIndex, spentMs }: VerdictLineProps) => {
+export const VerdictLine = ({ move, label, currentIndex, spentMs, onPlayBest }: VerdictLineProps) => {
   let main;
   let side = null;
   if (currentIndex < 0) {
@@ -52,7 +54,20 @@ export const VerdictLine = ({ move, label, currentIndex, spentMs }: VerdictLineP
         {move.bestMoveSan && (
           <>
             {" "}
-            Best was <span className="font-medium text-foreground">{move.bestMoveSan}</span>.
+            Best was{" "}
+            {onPlayBest && move.bestMoveUci ? (
+              <button
+                type="button"
+                onClick={onPlayBest}
+                title={`Play ${move.bestMoveSan} as a variation`}
+                className="cursor-pointer rounded-xs font-medium text-foreground underline decoration-muted-foreground/50 underline-offset-2 transition-colors hover:text-primary hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {move.bestMoveSan}
+              </button>
+            ) : (
+              <span className="font-medium text-foreground">{move.bestMoveSan}</span>
+            )}
+            .
           </>
         )}
       </>

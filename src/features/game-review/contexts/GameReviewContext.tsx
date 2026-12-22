@@ -35,6 +35,8 @@ export interface GameReviewContextValue {
   /** The review of a move node, if it's a game move and the review is ready */
   moveReviewFor: (nodeId: string) => MoveReview | undefined;
   goToPosition: (index: number) => void;
+  /** Plays the review's best move for the current move as a variation from its parent position */
+  playBestMove: () => void;
 }
 
 const GameReviewContext = createContext<GameReviewContextValue | null>(null);
@@ -75,7 +77,7 @@ export const GameReviewProvider = ({
   clockTimeline: providedClockTimeline,
   timeControlHeader,
 }: GameReviewProviderProps) => {
-  const { root, path, currentNode, goTo } = useArchiveGame();
+  const { root, path, currentNode, goTo, playUciAt } = useArchiveGame();
   const { color: orientation } = useChessBoardContext();
   const side = userSide === undefined ? orientation : (userSide ?? undefined);
 
@@ -186,6 +188,14 @@ export const GameReviewProvider = ({
     return clockTimeline.moves[currentIndex - 1] ?? null;
   }, [clockTimeline, currentIndex]);
 
+  const playBestMove = useCallback(() => {
+    if (currentIndex <= 0 || !review) return;
+    const move = review.moves[currentIndex - 1];
+    const parentPath = positionPaths[currentIndex - 1];
+    if (!move?.bestMoveUci || !parentPath) return;
+    playUciAt(parentPath, move.bestMoveUci);
+  }, [currentIndex, review, positionPaths, playUciAt]);
+
   const value = useMemo<GameReviewContextValue>(
     () => ({
       status,
@@ -207,6 +217,7 @@ export const GameReviewProvider = ({
         const path = positionPaths[index];
         if (path) goTo(path);
       },
+      playBestMove,
     }),
     [
       status,
@@ -225,6 +236,7 @@ export const GameReviewProvider = ({
       currentMoveTime,
       byNodeId,
       goTo,
+      playBestMove,
     ]
   );
 

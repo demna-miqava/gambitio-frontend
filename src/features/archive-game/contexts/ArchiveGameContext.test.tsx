@@ -65,4 +65,19 @@ describe("a promotion waiting for its piece on an analysis board", () => {
     expect(game.current.currentNode.move?.san).toBe("a8=N");
     await game.unmount();
   });
+
+  it("playUciAt branches a variation from a parent position and steps into it", async () => {
+    const game = await open();
+    // Step to 1. Kb1 (path length 1)
+    await act(async () => game.current.goForward());
+    expect(game.current.currentNode.move?.san).toBe("Kb1");
+    const parentPath = game.current.path.slice(0, -1);
+
+    // Play 1. a8=Q from the parent (start) position instead of 1. Kb1
+    await act(async () => game.current.playUciAt(parentPath, "a7a8q"));
+    expect(game.current.currentNode.move?.san).toBe("a8=Q");
+    expect(game.current.isInVariation).toBe(true);
+    expect(game.current.root.children.map((c) => c.move?.san)).toEqual(["Kb1", "a8=Q"]);
+    await game.unmount();
+  });
 });
