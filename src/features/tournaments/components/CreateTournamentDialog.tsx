@@ -189,7 +189,7 @@ export const CreateTournamentDialog = ({ open, onOpenChange }: CreateTournamentD
 
           <div className="flex items-center justify-between gap-4">
             <div className="space-y-0.5">
-              <Label htmlFor={ratedId}>Rated</Label>
+              <Label htmlFor={ratedId} className="cursor-pointer">Rated</Label>
               <p className="text-xs text-muted-foreground">Games change the players' ratings.</p>
             </div>
             <Switch id={ratedId} checked={rated} onCheckedChange={setRated} />

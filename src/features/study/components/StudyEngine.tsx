@@ -27,7 +27,7 @@ export const StudyEngine = ({
   return (
     <div className="space-y-2">
       <div className="flex min-h-7 items-center gap-2">
-        <Label htmlFor={switchId} className="text-sm font-medium">
+        <Label htmlFor={switchId} className="cursor-pointer text-sm font-medium">
           Engine
         </Label>
         <span className="text-xs text-muted-foreground">only for you</span>

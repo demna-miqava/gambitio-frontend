@@ -58,7 +58,7 @@ export const ExerciseAnalysis = ({ exercise, fen, enabled, onEnabledChange, paus
   return (
     <section aria-label="Analysis" className="space-y-2 rounded-xl bg-card p-3">
       <div className="flex items-center justify-between gap-2">
-        <Label htmlFor="endgame-analysis" className="text-sm font-medium text-foreground">
+        <Label htmlFor="endgame-analysis" className="cursor-pointer text-sm font-medium text-foreground">
           Analysis
         </Label>
         <Switch id="endgame-analysis" checked={enabled} onCheckedChange={onEnabledChange} />

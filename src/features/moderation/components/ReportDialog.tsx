@@ -161,7 +161,7 @@ const ReportForm = ({
 
       {!isBlocked && (
         <div className="flex items-center justify-between gap-4">
-          <Label htmlFor="report-also-block" className="font-normal">
+          <Label htmlFor="report-also-block" className="cursor-pointer font-normal">
             Also block {player.username}
           </Label>
           <Switch id="report-also-block" checked={alsoBlock} onCheckedChange={setAlsoBlock} />

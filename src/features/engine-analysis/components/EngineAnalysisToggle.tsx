@@ -11,7 +11,7 @@ export const EngineAnalysisToggle = () => {
       <div className="flex items-center gap-2">
         <Label
           htmlFor="engine-toggle"
-          className="text-sm text-muted-foreground"
+          className="cursor-pointer text-sm text-muted-foreground"
         >
           Engine
         </Label>

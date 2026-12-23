@@ -37,7 +37,10 @@ export const SettingSwitch = ({ name, label, description, compact = false }: Set
       )}
     >
       <div className="space-y-0.5">
-        <Label htmlFor={id} className={cn(compact && "font-normal")}>
+        <Label
+          htmlFor={id}
+          className={cn(settings ? "cursor-pointer" : "cursor-not-allowed", compact && "font-normal")}
+        >
           {label}
         </Label>
         <p id={descriptionId} className={compact ? "sr-only" : "text-sm text-muted-foreground"}>

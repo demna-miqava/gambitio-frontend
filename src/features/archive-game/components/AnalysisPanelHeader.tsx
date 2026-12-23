@@ -155,7 +155,7 @@ export const AnalysisPanelHeader = ({ onLoadAnotherPgn, className }: AnalysisPan
 
       <div className="flex shrink-0 items-center gap-1.5">
         <BestMoveArrowToggle available={engineEnabled || reviewReady} />
-        <Label htmlFor="engine-toggle" className="text-sm font-normal text-muted-foreground">
+        <Label htmlFor="engine-toggle" className="cursor-pointer text-sm font-normal text-muted-foreground">
           Engine
         </Label>
         <Switch id="engine-toggle" checked={engineEnabled} onCheckedChange={setEngineEnabled} />

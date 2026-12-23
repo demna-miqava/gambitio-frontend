@@ -19,6 +19,7 @@ const UNAVAILABLE: Partial<Record<PushStatus, string>> = {
 export const NotificationsSettingsForm = () => {
   const { status, isChanging, setEnabled } = usePushNotifications();
   const unavailable = UNAVAILABLE[status];
+  const disabled = status === "loading" || isChanging || Boolean(unavailable);
   const id = "setting-push-notifications";
   const descriptionId = `${id}-description`;
 
@@ -26,7 +27,9 @@ export const NotificationsSettingsForm = () => {
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-6">
         <div className="space-y-0.5">
-          <Label htmlFor={id}>Push notifications on this device</Label>
+          <Label htmlFor={id} className={disabled ? "cursor-not-allowed" : "cursor-pointer"}>
+            Push notifications on this device
+          </Label>
           <p id={descriptionId} className="text-sm text-muted-foreground">
             Challenges, friend requests and the start of your game, when Gambitio is in the
             background or closed
@@ -36,7 +39,7 @@ export const NotificationsSettingsForm = () => {
           id={id}
           aria-describedby={descriptionId}
           checked={status === "on"}
-          disabled={status === "loading" || isChanging || Boolean(unavailable)}
+          disabled={disabled}
           onCheckedChange={(checked) => void setEnabled(checked)}
         />
       </div>

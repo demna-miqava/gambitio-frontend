@@ -252,7 +252,7 @@ export const TableSetupForm = ({ myId, myName, onStart }: TableSetupFormProps) =
           </div>
         </div>
         <div className="flex items-center justify-between gap-3">
-          <Label htmlFor={ids.odds} className="font-normal">
+          <Label htmlFor={ids.odds} className="cursor-pointer font-normal">
             Time odds: a different clock for each side
           </Label>
           <Switch id={ids.odds} checked={odds} onCheckedChange={setOdds} />
@@ -323,7 +323,7 @@ export const TableSetupForm = ({ myId, myName, onStart }: TableSetupFormProps) =
 
       <div className="flex items-start justify-between gap-3 rounded-xl bg-muted px-3 py-3">
         <div>
-          <Label htmlFor={ids.clockOnly}>Clock only</Label>
+          <Label htmlFor={ids.clockOnly} className="cursor-pointer">Clock only</Label>
           <p className="text-xs text-muted-foreground">No board: tap your half to end your turn. Not saved.</p>
         </div>
         <Switch id={ids.clockOnly} checked={clockOnly} onCheckedChange={setClockOnly} />

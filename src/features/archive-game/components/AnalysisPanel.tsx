@@ -69,7 +69,7 @@ const EngineStrip = ({ fen, reviewReady }: { fen: string; reviewReady: boolean }
       />
       <Label
         htmlFor="engine-toggle-mobile"
-        className="h-7 min-w-16 text-sm font-medium"
+        className="h-7 min-w-16 cursor-pointer text-sm font-medium"
       >
         {engineEnabled ? (
           <span className="text-lg font-medium tabular-nums">
